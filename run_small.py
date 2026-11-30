@@ -32,7 +32,7 @@ def main():
                 rows.append(run_job(make_job("baseline_small", ROOT / p, s, algo, cfg["scenario"]["intensity"]), cfg))
         print("xong", p, flush=True)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    with open(a.out, "w", newline="") as f:
+    with open(a.out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=COLUMNS)
         w.writeheader()
         w.writerows(rows)
@@ -44,10 +44,11 @@ def main():
         for algo in BASE:
             r = [x for x in rows if x["instance"] == name and x["algo"] == algo]
             g = lambda k: np.mean([x[k] for x in r])
-            lines.append(f"| {name} | {algo} | {g('J'):.0f} +- {np.std([x['J'] for x in r], ddof=1):.0f} | {g('dist'):.0f} | "
+            j_std = np.std([x["J"] for x in r], ddof=1) if len(r) > 1 else 0.0
+            lines.append(f"| {name} | {algo} | {g('J'):.0f} +- {j_std:.0f} | {g('dist'):.0f} | "
                          f"{g('risk'):.0f} | {g('late'):.0f} | {g('unserved'):.1f} | {g('plan_time'):.2f} | {g('wall'):.2f} |")
     Path(a.table).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.table).write_text("\n".join(lines) + "\n")
+    Path(a.table).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
 

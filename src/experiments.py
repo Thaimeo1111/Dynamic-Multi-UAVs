@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from .algorithms import default_iters, make_planner
+from .algorithms import make_planner
 from .event_generator import make_scenario
 from .instance_loader import load_instance
 from .model import DEFAULT_P
@@ -20,7 +20,8 @@ COLUMNS = ["exp", "factor", "level", "instance", "family", "n", "seed", "intensi
 
 
 def load_config(path=None):
-    return yaml.safe_load(open(path or ROOT / "config.yaml"))
+    with open(path or ROOT / "config.yaml", encoding="utf-8") as fh:
+        return yaml.safe_load(fh)
 
 
 def params_from(cfg, over=None):
@@ -79,7 +80,7 @@ def build_jobs(exp, cfg, n_seeds=None):
                     jobs.append(make_job("sensitivity", ROOT / p, s, "alns_dynamic", inten, p_over=dict(w_r=v), factor="w_r", level=v))
                 for v in e["theta_ban"]:
                     jobs.append(make_job("sensitivity", ROOT / p, s, "alns_dynamic", inten, p_over=dict(theta_ban=v), factor="theta_ban", level=v))
-                base_it = cfg["alns"]["iters"][min((k for k in cfg["alns"]["iters"] if n <= k), default=100)]
+                base_it = cfg["alns"]["iters"][min((k for k in cfg["alns"]["iters"] if n <= k), default=max(cfg["alns"]["iters"]))]
                 for v in e["iters_scale"]:
                     jobs.append(make_job("sensitivity", ROOT / p, s, "alns_dynamic", inten, o_over=dict(iters=max(10, int(base_it * v))), factor="iters", level=v))
                 for v in e["q_hi"]:

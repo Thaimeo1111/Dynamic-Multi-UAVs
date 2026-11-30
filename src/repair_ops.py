@@ -8,8 +8,6 @@ Khach khong chen duoc o dau (hoac chi phi chen >= w_u) duoc de lai trong sol.un.
 """
 from __future__ import annotations
 
-import math
-
 from .model import eval_route, set_route
 
 BIG = 1e9

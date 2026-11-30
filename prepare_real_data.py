@@ -1,8 +1,7 @@
 """Chuan bi du lieu that: Solomon goc (cat n khach dau tien cho 25/50) va Gehring-Homberger 200.
 Nguon: PyVRP/Instances (xem README trong goi du lieu). Chay: python3 prepare_real_data.py <thu_muc_uav_datasets>"""
-import sys, shutil
+import sys
 from pathlib import Path
-import numpy as np
 from src.instance_loader import load_instance, save_solomon_txt, Instance
 
 src = Path(sys.argv[1]); root = Path(__file__).parent / "data"

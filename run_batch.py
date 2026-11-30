@@ -25,6 +25,28 @@ from src.experiments import COLUMNS, build_jobs, job_key, load_config, run_job  
 _CFG = None
 
 
+def _init_worker(cfg_path):
+    global _CFG
+    _CFG = load_config(cfg_path)
+
+
+def _norm_level(val):
+    s = "" if val is None else str(val)
+    if s == "nan":
+        return ""
+    if "." in s:
+        try:
+            float(s)
+            return s.rstrip("0").rstrip(".")
+        except ValueError:
+            pass
+    return s
+
+
+def _norm_key(k):
+    return (k[0], k[1], _norm_level(k[2]), k[3], int(k[4]), k[5], k[6])
+
+
 def _work(job):
     global _CFG
     _CFG = _CFG or load_config()
@@ -50,21 +72,22 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if a.resume and out.exists():
-        for r in csv.DictReader(open(out)):
-            done.add((r["exp"], r["factor"], r["level"], r["instance"], int(r["seed"]), r["algo"], r["intensity"]))
-    todo = [j for j in jobs if job_key(j) not in done]
+        with open(out, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                done.add(_norm_key((r["exp"], r["factor"], r["level"], r["instance"], r["seed"], r["algo"], r["intensity"])))
+    todo = [j for j in jobs if _norm_key(job_key(j)) not in done]
     print(f"{len(jobs)} job, {len(done)} da xong, chay {len(todo)} job tren {a.workers} worker", flush=True)
     new = not (a.resume and out.exists())
     t0 = time.time()
-    with open(out, "a" if not new else "w", newline="") as f:
+    with open(out, "a" if not new else "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=COLUMNS)
         if new:
             w.writeheader()
-        with mp.Pool(a.workers) as pool:
+        with mp.Pool(a.workers, initializer=_init_worker, initargs=(a.config,)) as pool:
             for i, (job, row, err) in enumerate(pool.imap_unordered(_work, todo, chunksize=1), 1):
                 if err:
                     import json
-                    with open(str(out) + ".errors.jsonl", "a") as ef:
+                    with open(str(out) + ".errors.jsonl", "a", encoding="utf-8") as ef:
                         ef.write(json.dumps(dict(job=job, error=err)) + "\n")
                 else:
                     w.writerow(row)

@@ -44,5 +44,5 @@ class StaticPlanner:
         return {}
 
 
-def make_static(iters, seed=0, keep_trace=False, archive=False):
-    return StaticPlanner("alns_static", dict(BASE_CFG, archive=archive), iters, seed=seed, keep_trace=keep_trace)
+def make_static(iters, seed=0, min_gap=40.0, keep_trace=False, archive=False):
+    return StaticPlanner("alns_static", dict(BASE_CFG, archive=archive), iters, min_gap=min_gap, seed=seed, keep_trace=keep_trace)

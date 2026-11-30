@@ -82,15 +82,16 @@ def make_scenario(inst, seed, intensity="med", battery=300.0, online_frac=0.3, K
                 release=release.tolist(), hotspots=[h.to_dict() for h in hs], events=events)
 
 
-def save_scenario(scn, directory="scenarios"):
-    path = Path(directory) / f"{scn['instance']}_s{scn['seed']}_{scn['intensity']}.json"
+def save_scenario(scn, target="scenarios"):
+    p = Path(target)
+    path = p if p.suffix.lower() == ".json" else p / f"{scn['instance']}_s{scn['seed']}_{scn['intensity']}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(scn, indent=1))
+    path.write_text(json.dumps(scn, indent=1), encoding="utf-8")
     return path
 
 
 def load_scenario(path):
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -5,8 +5,6 @@ va tra ve danh sach khach bi go.
 """
 from __future__ import annotations
 
-import numpy as np
-
 from .model import EMPTY_INFO, eval_route, relatedness, set_route
 from .repair_ops import site_risk
 

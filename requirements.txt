@@ -1,0 +1,16 @@
+# Core dependencies for Dynamic Risk-Aware Multi-UAV Routing
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+pandas>=2.1
+pyyaml>=6.0
+scikit-learn>=1.4
+statsmodels>=0.14
+pillow>=10.0
+tabulate>=0.9
+pytest>=8.0
+
+# Optional: report export (.docx / .pdf) and Excel schedule updates
+python-docx>=1.1
+fpdf2>=2.7
+openpyxl>=3.1

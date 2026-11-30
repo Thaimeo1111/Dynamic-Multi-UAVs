@@ -6,7 +6,7 @@ from src.experiments import load_config, build_jobs, job_key
 
 cfg = load_config(); out = ["# Kiem tra du lieu thi nghiem\n", "| Thi nghiem | Ky vong | Co trong CSV | Thieu | Trung lap | Dong co NaN | File loi |", "|---|---|---|---|---|---|---|"]
 rerun = []
-for exp in ("main", "ablation", "large", "sensitivity"):
+for exp in ("main", "ablation", "large", "sensitivity", "sensitivity_large"):
     f = f"results/raw_{exp}.csv"
     if not os.path.exists(f):
         out.append(f"| {exp} | - | chua chay | - | - | - | - |"); continue
@@ -26,9 +26,9 @@ for exp in ("main", "ablation", "large", "sensitivity"):
     missing = sorted(ek - gk)
     nan = int(d[["J", "J_ref", "dist", "risk", "late"]].isna().any(axis=1).sum())
     err = Path(f"results/raw_{exp}.csv.errors.jsonl")
-    errn = sum(1 for _ in open(err)) if err.exists() else 0
+    errn = sum(1 for _ in open(err, encoding="utf-8")) if err.exists() else 0
     out.append(f"| {exp} | {len(ek)} | {len(gk)} | {len(missing)} | {dup} | {nan} | {errn} |")
     rerun += [f"{exp}: {m}" for m in missing]
 out.append("\nDanh sach can chay lai: " + ("khong co." if not rerun else "\n" + "\n".join(f"- {r}" for r in rerun[:50])))
 out.append("\nCach chay lai phan thieu: `./run_all_experiments.sh` (co --resume, chi chay job chua co).")
-Path("tables/kiem_tra_du_lieu.md").write_text("\n".join(out) + "\n"); print("\n".join(out))
+Path("tables/kiem_tra_du_lieu.md").write_text("\n".join(out) + "\n", encoding="utf-8"); print("\n".join(out))

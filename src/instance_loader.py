@@ -11,7 +11,6 @@ bo vao data/solomon_small/ va load_instance se doc.
 """
 from __future__ import annotations
 
-import math
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
