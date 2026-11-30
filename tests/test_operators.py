@@ -9,13 +9,14 @@ import numpy as np
 
 from src.alns_dynamic import BASE_CFG, FULL_CFG, solve
 from src.destroy_ops import DESTROY
-from src.event_generator import make_scenario
+from src.event_generator import load_scenario, make_scenario, save_scenario
 from src.evaluator import check_plan
 from src.instance_loader import load_instance, make_synthetic
 from src.model import DEFAULT_P, eval_route, make_problem, recompute_cost, solution_from_routes, empty_solution
-from src.repair_ops import REPAIR, scan_route
+from src.nsga3 import hypervolume, igd, nsga3, nsga3_memetic
+from src.repair_ops import REPAIR
 from src.risk_map import Hotspot, RiskField
-from src.rolling_horizon import ALNSPlanner, Sim, build_problem, run_episode, trigger_times, warm_routes
+from src.rolling_horizon import Sim, build_problem, run_episode, trigger_times
 from src.algorithms import make_planner, MAIN, ABLATION
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -314,6 +315,44 @@ class EvalRouteDifferential(unittest.TestCase):
                         n_bad += 1
         self.assertGreater(n_ok, 20)
         self.assertGreater(n_bad, 20)               # phai co ca ca kha thi va khong kha thi
+
+
+class RegressionAndFixes(unittest.TestCase):
+    def test_save_scenario_supports_dir_and_json_file(self):
+        import tempfile
+        inst = make_synthetic("R", 10, 4)
+        scn = make_scenario(inst, 1, "low")
+        with tempfile.TemporaryDirectory() as tmp:
+            p_dir = save_scenario(scn, tmp)
+            self.assertTrue(p_dir.exists() and p_dir.suffix == ".json")
+            self.assertEqual(load_scenario(p_dir)["instance"], inst.name)
+            p_file = save_scenario(scn, Path(tmp) / "custom.json")
+            self.assertEqual(p_file, Path(tmp) / "custom.json")
+            self.assertEqual(load_scenario(p_file)["seed"], 1)
+
+    def test_make_static_accepts_min_gap(self):
+        pl = make_planner("alns_static", 25, 1, o={"min_gap": 75.0})
+        self.assertEqual(pl.min_gap, 75.0)
+
+    def test_nsga3_and_metrics(self):
+        inst = make_synthetic("R", 12, 9)
+        pb, _, _ = problem_at_zero(inst, seed=1, K=3)
+        F, evals = nsga3(pb, pop=12, gens=5, rng=np.random.default_rng(0))
+        self.assertGreater(len(F), 0)
+        self.assertEqual(evals, 12 * 6)
+        ref = F.max(axis=0) * 1.1 + 1.0
+        self.assertGreater(hypervolume(F, ref), 0.0)
+        self.assertAlmostEqual(igd(F, F), 0.0)
+
+    def test_nsga3_memetic_feasible_and_metrics(self):
+        inst = make_synthetic("R", 12, 9)
+        pb, _, _ = problem_at_zero(inst, seed=1, K=3)
+        F, evals = nsga3_memetic(pb, pop=12, gens=5, rng=np.random.default_rng(0))
+        self.assertGreater(len(F), 0)
+        self.assertTrue(np.all(np.isfinite(F)))
+        self.assertEqual(evals, 12 * 6)
+        ref = F.max(axis=0) * 1.1 + 1.0
+        self.assertGreater(hypervolume(F, ref), 0.0)
 
 
 if __name__ == "__main__":
