@@ -1,19 +1,18 @@
 """T19/T22: kich ban risk map tu nhan RescueNet THAT + so sanh 4 thuat toan tren cac kich ban do.
 Chay: python3 run_rescuenet.py <thu_muc_rescuenet_labels> [--n-masks 5]
 Luu y: mat na 3000x4000 duoc co gian ve mien vuong 100x100 (bien dang ti le); trong so lop RISK_W la de xuat, chua co nguon."""
-import argparse, glob, json, csv
+import argparse, glob, csv
 from pathlib import Path
 import numpy as np
 from PIL import Image
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from src.rescuenet_risk import mask_to_grid, RISK_W
+from src.rescuenet_risk import mask_to_grid
 from src.instance_loader import load_instance
 from src.event_generator import make_scenario, save_scenario
 from src.experiments import load_config, params_from, algo_options
 from src.algorithms import make_planner
-from src.rolling_horizon import run_episode, Sim
-from src.risk_map import RiskField, Hotspot
+from src.rolling_horizon import run_episode
 
 ap = argparse.ArgumentParser(); ap.add_argument("labels"); ap.add_argument("--n-masks", type=int, default=5)
 ap.add_argument("--inst", default="data/solomon_small/RC101_050.txt"); ap.add_argument("--seeds", type=int, default=3)
@@ -40,14 +39,14 @@ for j, f in enumerate(picks):
         scn = make_scenario(inst, s, "med", battery=P["battery"], online_frac=cfg["scenario"]["online_frac"])
         scn["static_risk"] = grid.tolist(); scn["rescuenet_mask"] = name
         save_scenario(scn, f"scenarios/rescuenet/{inst.name}_{name}_s{s}.json")
-        for alg in ("greedy", "alns_static", "resolve", "alns_dynamic"):
+        for alg in ("greedy", "alns_static", "resolve", "resolve_periodic", "alns_dynamic"):
             m = run_episode(inst, scn, P, make_planner(alg, inst.n, s, algo_options(cfg, inst.n)))
             d = P  # J_ref chuan
             J = d["w_d"] * m["dist"] + d["w_r"] * m["risk"] + d["w_l"] * m["late"] + d["w_u"] * m["unserved"]
             rows.append(dict(mask=name, seed=s, algo=alg, J=round(J, 1), dist=round(m["dist"], 1), risk=round(m["risk"], 1),
                              late=round(m["late"], 1), unserved=m["unserved"], ban_dist=round(m["ban_dist"], 2), n_lost=m["n_lost"]))
 fig.tight_layout(); fig.savefig("figures/rescuenet_real_scenarios.png", dpi=140)
-with open("results/rescuenet_scenarios.csv", "w", newline="") as fh:
+with open("results/rescuenet_scenarios.csv", "w", newline="", encoding="utf-8") as fh:
     w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 import pandas as pd
 t = pd.DataFrame(rows).groupby("algo")[["J", "dist", "risk", "late", "unserved", "ban_dist", "n_lost"]].mean().round(1)

@@ -41,9 +41,9 @@ instances:               # DU LIEU THAT: Solomon goc (25/50 = n khach dau tien, 
     - data/homberger_200/R1_2_1_200.txt
     - data/homberger_200/RC1_2_1_200.txt
 experiments:
-  main:      {algos: [greedy, alns_static, resolve, alns_dynamic], seeds: 20}
+  main:      {algos: [greedy, alns_static, resolve, resolve_periodic, alns_dynamic], seeds: 20}
   ablation:  {algos: [dyn_no_riskprio, dyn_no_riskrem, dyn_no_warm, dyn_no_rolling, resolve_periodic], seeds: 20}
-  large:     {algos: [greedy, alns_static, resolve, alns_dynamic], seeds: 5, battery: 450}
+  large:     {algos: [greedy, alns_static, resolve, resolve_periodic, alns_dynamic], seeds: 5, battery: 450}
   sensitivity_large: {seeds: 5, battery: 450, theta_ban: [0.6, 0.7, 0.8, 0.9], w_r: [0.0, 2.5, 5.0, 10.0, 20.0]}
   sensitivity:
     seeds: 6

@@ -10,7 +10,7 @@ from .baseline_greedy import GreedyPlanner
 from .baseline_resolve import make_resolve
 from .rolling_horizon import ALNSPlanner
 
-MAIN = ["greedy", "alns_static", "resolve", "alns_dynamic"]
+MAIN = ["greedy", "alns_static", "resolve", "resolve_periodic", "alns_dynamic"]
 ABLATION = ["dyn_no_riskprio", "dyn_no_riskrem", "dyn_no_warm", "dyn_no_rolling", "resolve_periodic"]
 
 
@@ -27,7 +27,7 @@ def make_planner(name, n, seed, o=None, keep_trace=False):
     if name == "greedy":
         return GreedyPlanner(min_gap=min_gap, seed=seed)
     if name == "alns_static":
-        return make_static(int(iters * static_mult), seed, keep_trace, archive=bool(o.get("archive", False)))
+        return make_static(int(iters * static_mult), seed, min_gap=min_gap, keep_trace=keep_trace, archive=bool(o.get("archive", False)))
     if name == "resolve":
         return make_resolve(iters, seed, min_gap, keep_trace)
     if name == "resolve_periodic":      # doi chung: re-solve co ban nhung DUNG LICH tai lap ke hoach cua ALNS dong
