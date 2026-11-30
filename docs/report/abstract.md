@@ -1,0 +1,5 @@
+# Tóm tắt
+
+Nghiên cứu giải quyết bài toán định tuyến đa UAV động nhận thức rủi ro có cửa sổ thời gian (dVRPTW) trong cứu hộ thiên tai với mục tiêu phát sinh trực tuyến, hạn chót đổi đột xuất, pin sụt bất thường và bản đồ nguy hiểm di chuyển. Chúng tôi mô hình hóa độ lệch giữa trường rủi ro thực tế (*truth*) và trường ngoại suy nhân quả (*belief*), kèm ràng buộc tải trọng, pin và vùng cấm bay động. Trên nền đó, thuật toán **Rolling-Horizon ALNS khởi động ấm** kết hợp kích hoạt lai sự kiện–chu kỳ, đóng băng phần đã bay và tái sử dụng tuyến khả thi. Trên 1.200 lượt chạy Solomon ($N=12$ thể hiện), phương pháp đạt $J_{\text{ref}} = 2201{,}00$, đứng hạng nhất $12/12$ thể hiện và giảm **44,7%** so với Greedy, **25,3%** so với ALNS tĩnh, **11,0%** so với giải lại từ đầu và **13,2%** so với giải lại theo chu kỳ tương đương ($p_{\text{Holm}} = 0{,}00195$). Thử nghiệm Homberger 200 khách, nghiên cứu loại bỏ, NSGA-III memetic, RescueNet và tái lập Pu et al. (2026) khẳng định hiệu quả giải pháp.
+
+**Từ khóa:** Định tuyến đa UAV động; dVRPTW; nhận thức rủi ro; Truth–Belief; Rolling-Horizon ALNS; khởi động ấm; RescueNet.
