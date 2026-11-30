@@ -5,8 +5,8 @@
 | 1 | phan bo ban dau | 5 | 100 | 0 | 350 350 350 350 350 |
 | 101 | them 20 task loai C | 5 | 93 | 27 | 251 254 252 251 253 |
 | 150 | tiep te diem 2 (du bao 97) | 5 | 74 | 47 | 205 205 206 205 205 |
-| 161 | tiep te diem 3 (du bao 98); tiep te diem 4 (du bao 103); tiep te diem 5 (du bao 102) | 5 | 72 | 52 | 194 194 196 195 195 |
-| 182 | tiep te diem 1 (du bao 101) | 5 | 67 | 58 | 174 174 175 175 174 |
+| 161 | tiep te diem 3 (du bao 99); tiep te diem 4 (du bao 103); tiep te diem 5 (du bao 102) | 5 | 72 | 52 | 194 194 196 195 195 |
+| 182 | tiep te diem 1 (du bao 98) | 5 | 67 | 58 | 174 174 175 175 174 |
 | 289 | UAV5 pin thap, ve sac | 4 | 27 | 98 | 72 72 71 74 69 |
 | 290 | UAV3 pin thap, ve sac | 3 | 26 | 99 | 71 71 70 73 68 |
 | 292 | UAV1 pin thap, ve sac; UAV2 pin thap, ve sac | 1 | 25 | 100 | 70 69 68 71 66 |
@@ -19,7 +19,7 @@
 | 455 | tiep te diem 2 (du bao 101) | 5 | 3 | 123 | 284 306 288 272 294 |
 | 461 | tiep te diem 4 (du bao 98) | 5 | 4 | 123 | 284 306 282 266 294 |
 | 469 | tiep te diem 3 (du bao 99); tiep te diem 5 (du bao 102) | 5 | 6 | 123 | 284 298 274 258 294 |
-| 482 | tiep te diem 1 (du bao 95) | 5 | 6 | 124 | 284 285 262 245 294 |
+| 482 | tiep te diem 1 (du bao 96) | 5 | 6 | 124 | 284 285 262 245 294 |
 | 544 | hoan thanh moi task | 5 | 0 | 130 | 284 253 245 185 294 |
 
 Tong quang duong bay: 2095.3

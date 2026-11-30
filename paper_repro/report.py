@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def _read(path):
     if not path.exists():
         return []
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -170,10 +170,12 @@ def table_alloc(mode, kind):
     for a in ["KCA", "3D-SOM", "OUR-a0"]:
         if any((n, a) in agg for n in sizes):
             d = [100 * (agg[(n, a)][0] - agg[(n, 'OUR')][0]) / agg[(n, 'OUR')][0] for n in sizes if (n, a) in agg and (n, 'OUR') in agg]
-            out.append(f"- {a} so voi OUR (ta chay): chenh trung binh {np.mean(d):+.1f}% (duong = {a} te hon).")
+            if d:
+                out.append(f"- {a} so voi OUR (ta chay): chenh trung binh {np.mean(d):+.1f}% (duong = {a} te hon).")
     (t / f"alloc_{kind}.md").write_text("\n".join(out), encoding="utf-8")
 
-    # hinh: chi phi theo quy mo, bai bao vs ta
+    title = ("Single-Type Task Allocation (Pu et al., Table 4)"
+             if kind == "single" else "Multi-Type Task Allocation (Pu et al., Table 5)")
     plt = _plt()
     fig, axs = plt.subplots(1, 2, figsize=(13, 5), sharey=True)
     cmap = plt.cm.tab10
@@ -184,12 +186,12 @@ def table_alloc(mode, kind):
             axs[0].plot(ns, [paper[n][a][0] for n in ns], label=a, **style)
         ns = [n for n in sizes if (n, a) in agg]
         axs[1].plot(ns, [agg[(n, a)][0] for n in ns], label=a, **style)
-    axs[0].set_title("Bai bao"); axs[1].set_title(f"Ta chay ({mode})")
+    axs[0].set_title("Paper (Pu et al., 2026)"); axs[1].set_title(f"Reproduced ({mode})")
     for ax in axs:
-        ax.set_xlabel("So task"); ax.grid(alpha=.3)
-    axs[0].set_ylabel("Chi phi Eq.14"); axs[1].legend(fontsize=8, ncol=2)
+        ax.set_xlabel("Number of Tasks"); ax.grid(alpha=.3)
+    axs[0].set_ylabel("Eq. (14) Cost"); axs[1].legend(fontsize=8, ncol=2)
     fig.suptitle(title)
-    fig.tight_layout(); fig.savefig(f / f"alloc_{kind}.png", dpi=110); plt.close(fig)
+    fig.tight_layout(); fig.savefig(f / f"alloc_{kind}.png", dpi=200); plt.close(fig)
 
 
 def fig_paths(mode):
@@ -201,7 +203,7 @@ def fig_paths(mode):
     fig, axs = plt.subplots(2, 2, figsize=(11, 11))
     for row, multi in enumerate([False, True]):
         sc = make_scenario(100, multi, 10_000 * (2 if multi else 1) + 101 * 100)
-        for col, (name, fn) in enumerate([("OUR (3D-SOM + dau gia)", ours), ("KCA (K-means + dau gia)", kca)]):
+        for col, (name, fn) in enumerate([("OUR (3D-SOM + Auction)", ours), ("KCA (K-means + Auction)", kca)]):
             kw = {"alpha": 3.0 if multi else 0.0} if fn is ours else {}
             a = fn(sc, 5, np.random.default_rng(0), **kw)
             e = evaluate(sc, a, 5, return_routes=True)
@@ -214,10 +216,10 @@ def fig_paths(mode):
                     sel = rt[sc["types"][rt] == ty]
                     ax.scatter(*sc["xy"][sel].T, color=plt.cm.tab10(j), marker=mk[ty], s=30 if ty == 0 else 14)
             ax.scatter(50, 50, marker="^", c="k", s=80)
-            ax.set_title(f"{'Da loai' if multi else 'Mot loai'} - {name}\nEq.14 = {e['cost']:.1f}, P = {e['P']:.1f}, D = {e['D']:.1f}, R = {e['R']:.1f}", fontsize=9)
+            ax.set_title(f"{'Multi-Type' if multi else 'Single-Type'} - {name}\nEq.14 = {e['cost']:.1f}, P = {e['P']:.1f}, D = {e['D']:.1f}, R = {e['R']:.1f}", fontsize=9)
             ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.set_aspect("equal")
-    fig.suptitle("Duong bay 5 UAV, 100 task (sao = A, vuong = B, tron = C; mau = UAV)")
-    fig.tight_layout(); fig.savefig(f / "paths_100.png", dpi=110); plt.close(fig)
+    fig.suptitle("5-UAV Paths, 100 Tasks (star = A, square = B, circle = C; color = UAV)")
+    fig.tight_layout(); fig.savefig(f / "paths_100.png", dpi=200); plt.close(fig)
 
 
 # ------------------------------------------------------------------ Bang 7
@@ -254,13 +256,13 @@ def table7(mode):
     show = [m for m in ["RF", "ARIMA", "OUR", "OUR-holdout"] if f"p1_{m}" in z]
     for p in range(1, 6):
         ax = axs[p - 1]
-        ax.plot(z[f"p{p}_y"], "k-o", ms=3, lw=1.5, label="Thuc te")
+        ax.plot(z[f"p{p}_y"], "k-o", ms=3, lw=1.5, label="Actual")
         for m in show:
             ax.plot(np.clip(z[f"p{p}_{m}"], -50, 200), lw=1, label=m)
         ax.set_title(f"POS{p}", fontsize=9); ax.grid(alpha=.3)
     axs[0].legend(fontsize=8, ncol=5)
-    fig.suptitle("Du bao 1 buoc tren tap kiem dinh (tuong tu Hinh 13; da cat truc y ve [-50, 200])")
-    fig.tight_layout(); fig.savefig(f / "forecast_fit.png", dpi=110); plt.close(fig)
+    fig.suptitle("One-Step Forecast on Test Split (Pu et al., Fig. 13; clipped to [-50, 200])")
+    fig.tight_layout(); fig.savefig(f / "forecast_fit.png", dpi=200); plt.close(fig)
 
 
 def table7_seeds(mode):

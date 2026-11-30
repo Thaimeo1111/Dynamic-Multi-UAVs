@@ -4,8 +4,7 @@ Bài: "Dynamic task allocation for multi-UAVs in disaster scenarios: a novel two
 optimization method with forecasting" (`docs/1.pdf`). Bài viết bằng MATLAB và không công bố mã.
 Bản tái lập ở đây là bản độc lập, viết bằng Python 3.11, nằm trong thư mục `paper_repro/`.
 
-> **Trạng thái (2026-11-17):** đã có Bảng 1, Bảng 2, Bảng 7 và mô phỏng động.
-> Bảng 4 (một loại task) và Bảng 5 (nhiều loại task) đang chạy, mục 4 sẽ bổ sung sau.
+> **Trạng thái (2026-11-30):** Đã hoàn thành đầy đủ ở chế độ **`--full`** toàn bộ **Bảng 1, Bảng 2, Bảng 4 (`819` lượt, 9 quy mô 20–400), Bảng 5 (`909` lượt, 9 quy mô 20–400), Bảng 7** và mô phỏng động (Hình 14).
 > Giải thích thuật ngữ (SOM, đấu giá, 2-Opt, ELM/KELM, AOO, ...): `docs/giai_thich_thuat_ngu.md`, mục 12.
 
 ## 0. Cách chạy và nơi để kết quả
@@ -143,18 +142,38 @@ Tính trên 25 cặp (seed, POS), số lần mỗi mô hình có MSE thấp nh�
 
 ## 4. Bảng 4 và 5 - So sánh 10 thuật toán phân bổ
 
-*Đang chạy.* Xem trước ở quy mô 350-400 (một loại task, 10 lần chạy):
+### 4.1. Bảng 4 — Một loại task (`--full`: 9 quy mô 20–400 × 10 lần chạy = 819 lượt)
+Chi tiết đầy đủ xem [alloc_single.md](../tables/paper_repro/full/alloc_single.md) và [alloc_single.png](../figures/paper_repro/full/alloc_single.png). Tóm tắt tại các mốc quy mô tiêu biểu ($n = 20, 100, 200, 400$):
 
-| n | Thuật toán | Bài: chi phí | Ta: chi phí | Bài: thời gian (s) | Ta: thời gian (s) |
-|---|---|---|---|---|---|
-| 400 | OUR | 1736.7 | 1673.1 | 7.5 | 18.3 |
-| 400 | KCA | 2159.7 | 1685.7 | 4.1 | 14.6 |
-| 400 | 3D-SOM | 1926.0 | 1722.6 | 0.7 | 2.9 |
-| 400 | DQN | 3882.6 | 2118.2 | 605.4 | 38.0 |
-| 400 | GA | 3788.1 | 3123.5 | 62.3 | 78.0 |
+| Thuật toán | $n=20$ (Bài / Ta) | $n=100$ (Bài / Ta) | $n=200$ (Bài / Ta) | $n=400$ (Bài / Ta) | Thời gian $n=400$ (s) | Hạng Ta ($n=400$) |
+|---|---:|---:|---:|---:|---:|---:|
+| **OUR** (`3D-SOM+đấu giá`) | 541,2 / 380,3 | 975,7 / **842,9** | 1309,0 / 1194,4 | 1736,7 / **1673,1** | 18,28 | **1** |
+| **KCA** (`K-means+đấu giá`) | 635,3 / **369,9** | 1252,2 / 863,6 | 1622,5 / **1190,7** | 2159,7 / 1685,7 | 14,57 | 2 |
+| **3D-SOM** | 604,2 / 408,6 | 1046,3 / 889,4 | 1437,3 / 1230,9 | 1926,0 / 1722,6 | 2,90 | 3 |
+| **NN** | 629,9 / 619,1 | 1253,9 / 1228,8 | 1762,4 / 1670,3 | 2684,2 / 1940,2 | 0,04 | 4 |
+| **DQN** | 708,9 / 441,1 | 1793,2 / 1005,4 | 2684,4 / 1454,2 | 3882,6 / 2118,2 | 38,00 | 5 |
+| **ACO** | 688,5 / 379,2 | 1362,0 / 910,0 | 1968,6 / 1401,6 | 2918,4 / 2335,0 | 125,65 | 6 |
+| **GA** | 622,4 / 383,0 | 1699,2 / 1216,9 | 2558,1 / 1960,2 | 3788,1 / 3123,5 | 78,05 | 7 |
+| **NSGA2** | 614,6 / 375,1 | 1643,5 / 1357,2 | 2567,2 / 2166,2 | 3871,7 / 3282,6 | 98,63 | 8 |
+| **PSO** | 670,5 / 446,7 | 1637,8 / 1422,4 | 2374,0 / 2176,4 | 3502,5 / 3308,6 | 90,98 | 9 |
+| **GAPSO** | 702,6 / 443,4 | 1660,9 / 1555,1 | 2481,2 / 2405,4 | 3832,6 / 3493,3 | 94,56 | 10 |
 
-Nhận xét sơ bộ: OUR vẫn tốt nhất, nhưng KCA (K-means + đấu giá) chỉ kém khoảng 1%, trong khi bài báo cho khoảng cách 24%.
-Bảng đầy đủ và kết luận sẽ bổ sung khi chạy xong.
+- **Tổng kết Bảng 4:** Trên 9 quy mô, `OUR` cải thiện trung bình **24,6%** so với 9 benchmark (bài báo công bố 33,9%), đứng nhất **6/9** quy mô (`KCA` đứng nhất 3/9 quy mô: $n=20, 200, 250$). Tuy nhiên, `KCA` chỉ kém `OUR` trung bình **+0,5%** và `3D-SOM` chỉ kém **+4,3%** (nhỏ hơn nhiều mức 24% tại $n=400$ mà bài báo ghi nhận).
+
+### 4.2. Bảng 5 — Nhiều loại task (`--full`: 9 quy mô 20–400 × 10 lần chạy = 909 lượt)
+Chi tiết đầy đủ xem [alloc_multi.md](../tables/paper_repro/full/alloc_multi.md) và [alloc_multi.png](../figures/paper_repro/full/alloc_multi.png). Tóm tắt tại các mốc quy mô tiêu biểu ($n = 20, 100, 200, 400$):
+
+| Thuật toán | $n=20$ (Bài / Ta) | $n=100$ (Bài / Ta) | $n=200$ (Bài / Ta) | $n=400$ (Bài / Ta) | Thời gian $n=400$ (s) | Hạng Ta ($n=400$) |
+|---|---:|---:|---:|---:|---:|---:|
+| **KCA** (`K-means+đấu giá`) | 573,5 / **454,5** | 1773,4 / **1271,9** | 2732,6 / **1875,9** | 3882,6 / **2679,6** | 6,45 | **1** |
+| **OUR-a0** (`α = 0 + đấu giá`) | - / 468,5 | - / 1288,6 | - / **1856,2** | - / 2682,8 | 9,55 | *(đối chứng)* |
+| **DQN** | 502,6 / 517,6 | 2272,5 / 1502,7 | 3947,0 / 2241,1 | 5856,5 / 3242,6 | 16,60 | 2 |
+| **OUR** (`α = 3 + đấu giá`) | 404,0 / 468,8 | 1329,7 / 1585,7 | 2060,1 / 2266,7 | 2805,4 / 3301,4 | 10,98 | 3 |
+| **ACO** | 476,1 / 470,6 | 1707,1 / 1363,1 | 2781,9 / 2179,0 | 4221,4 / 3596,9 | 53,63 | 4 |
+| **NN** | 471,2 / 725,8 | 1690,3 / 1886,7 | 2875,5 / 2655,4 | 5599,9 / 3624,9 | 0,01 | 5 |
+| **3D-SOM** | 536,7 / 735,4 | 1644,8 / 1805,9 | 2505,8 / 2583,9 | 3624,3 / 3713,7 | 1,10 | 6 |
+
+- **Khẳng định hệ quả từ Mục 1:** Đúng như dự đoán từ Bảng 1, trên cả 9/9 quy mô ở chế độ `--full` (909 lượt), khi dùng `alpha = 3.0`, cụm 3D-SOM bị "neuron chết" khiến `OUR` rơi xuống hạng 2–4 và chỉ cải thiện trung bình **13,8%** so với 9 benchmark (so với 32,9% của bài báo). Ngược lại, **`KCA` thắng cả 9/9 quy mô** (rẻ hơn `OUR` trung bình **15,1%**) và biến thể đối chứng **`OUR-a0`** (tắt trọng số loại `alpha = 0`) rẻ hơn `OUR` trung bình **14,8%**, chứng minh việc ép gom thuần loại thái quá làm hỏng cân bằng không gian.
 
 ## 5. Mô phỏng động (tương tự Hình 14)
 
@@ -178,12 +197,14 @@ Thiết lập (ta chọn, vì bài ghi pin "khoảng 10 km" trên bản đồ 10
 - Cơ chế "sự kiện → phân bổ lại" hoạt động như bài mô tả.
 - Có một điểm bài không nhắc tới: vì đấu giá cân bằng quãng đường rất tốt, **cả 5 UAV cạn pin gần như cùng lúc** (t = 289-293). Trong khoảng 80 bước sau đó không có UAV nào hoạt động, 25 task phải chờ. Cân bằng tải tốt về chi phí lại gây hại ở tính liên tục của dịch vụ. Đây là một điểm có thể khai thác trong hướng nghiên cứu của dự án: so le lịch sạc, hoặc thêm ràng buộc về số UAV tối thiểu luôn hoạt động.
 
-## 6. Tóm tắt những gì khớp và không khớp (Bảng 1, 2, 7)
+## 6. Tóm tắt những gì khớp và không khớp (Bảng 1, 2, 4, 5, 7)
 
 | Kết luận của bài | Tái lập | Ghi chú |
 |---|---|---|
 | α lớn làm UAV chuyên về một loại task | Khớp về chiều hướng, lệch về mức độ | Ở bản của ta α = 3 gây 2 UAV không nhận task nào; bài không gặp hiện tượng này |
-| Đấu giá giảm chi phí trước/sau | Khớp | Mức cải thiện TB 5.4% so với 12.7% của bài |
+| Đấu giá giảm chi phí trước/sau | Khớp | Mức cải thiện TB 5,41% so với 12,69% của bài |
+| OUR đứng đầu ở một loại task (Bảng 4) | Khớp (6/9 quy mô) | Cải thiện 24,6% (bài 33,9%), nhưng KCA chỉ kém +0,5% |
+| OUR đứng đầu ở nhiều loại task (Bảng 5) | **Không khớp** (chế độ `--full`, 909 lượt) | Vì lỗi "neuron chết" ở α = 3, KCA thắng 9/9 quy mô (−15,1% so với OUR) và OUR-a0 tốt hơn OUR (−14,8%) |
 | RBF-MKELM + AOO dự báo tốt nhất | **Không khớp** | Làm đúng quy trình của bài thì quá khớp; sửa xong chỉ ngang RF/RBF/ELM |
 | Dự báo kích hoạt tiếp tế, hệ thống phản ứng với sự kiện | Khớp | Phát hiện thêm: các UAV cạn pin đồng loạt |
 

@@ -11,7 +11,7 @@ import numpy as np
 from sklearn.cluster import KMeans
 
 from .auction import auction
-from .common import evaluate, fast_cost, cost_from, hier_route
+from .common import fast_cost, cost_from, hier_route
 from .som3d import som_allocate
 
 

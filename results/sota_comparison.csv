@@ -1,0 +1,23 @@
+benchmark_suite,method,scope,primary_metric,metric_value,secondary_metric,secondary_value,runtime_s,notes
+Solomon dVRPTW (n=25-100; 240 runs/algo),greedy,dVRPTW dynamic shared benchmark,J_ref_mean,3980.65,unserved_mean,5.70,0.24,Cheapest insertion; 44.7% worse than alns_dynamic (p_holm=8.24e-40)
+Solomon dVRPTW (n=25-100; 240 runs/algo),alns_static,dVRPTW dynamic shared benchmark,J_ref_mean,2947.22,unserved_mean,3.61,1.77,Solved once at t=0 + greedy insert; 25.3% worse (p_holm=2.98e-34)
+Solomon dVRPTW (n=25-100; 240 runs/algo),resolve,dVRPTW dynamic shared benchmark,J_ref_mean,2472.28,unserved_mean,2.20,4.48,Cold ALNS re-solve per event; reassign=139.95 vs 60.33 (p_holm=6.92e-23)
+Solomon dVRPTW (n=25-100; 240 runs/algo),resolve_periodic,dVRPTW dynamic shared benchmark,J_ref_mean,2536.31,unserved_mean,2.18,15.44,Cold ALNS at same 18.40 triggers; 13.2% worse (p_holm=1.65e-27)
+Solomon dVRPTW (n=25-100; 240 runs/algo),alns_dynamic (Proposed),dVRPTW dynamic shared benchmark,J_ref_mean,2201.00,unserved_mean,1.70,4.79,Rolling-horizon + warm-start; wins 12/12 instances (Demsar p_holm=0.00195)
+Homberger dVRPTW (n=200; 15 runs/algo),greedy,dVRPTW dynamic large scale,J_ref_mean,10714.93,dist_mean,5647.65,2.26,Battery=450; 3 instances x 5 seeds
+Homberger dVRPTW (n=200; 15 runs/algo),alns_static,dVRPTW dynamic large scale,J_ref_mean,6913.23,dist_mean,4550.34,25.84,Battery=450; 3 instances x 5 seeds
+Homberger dVRPTW (n=200; 15 runs/algo),resolve,dVRPTW dynamic large scale,J_ref_mean,6013.96,dist_mean,4337.13,63.54,Battery=450; 8/15 vs alns_dynamic (p_holm=0.208)
+Homberger dVRPTW (n=200; 15 runs/algo),resolve_periodic,dVRPTW dynamic large scale,J_ref_mean,6383.90,dist_mean,4539.40,179.92,Same 23.47 triggers as alns_dynamic; loses 14/15 (-8.51%, p_holm=0.000366)
+Homberger dVRPTW (n=200; 15 runs/algo),alns_dynamic (Proposed),dVRPTW dynamic large scale,J_ref_mean,5840.42,dist_mean,4220.27,67.70,2.66x faster wall-clock than resolve_periodic (67.84s vs 180.37s)
+RescueNet Valid (4 masks x 3 seeds = 12 runs/algo),alns_static,dVRPTW real disaster static risk map,J_ref_mean,6547.90,unserved_mean,13.80,0.47,Masks 10807 10917 11358 14898
+RescueNet Valid (4 masks x 3 seeds = 12 runs/algo),resolve,dVRPTW real disaster static risk map,J_ref_mean,5467.40,unserved_mean,8.80,1.00,Wins mask 11358 (5771.4 vs 6479.8)
+RescueNet Valid (4 masks x 3 seeds = 12 runs/algo),resolve_periodic,dVRPTW real disaster static risk map,J_ref_mean,5441.60,unserved_mean,8.80,1.07,Lowest 4-mask mean J due to heavy win on mask 11358
+RescueNet Valid (4 masks x 3 seeds = 12 runs/algo),alns_dynamic (Proposed),dVRPTW real disaster static risk map,J_ref_mean,5566.30,unserved_mean,9.60,1.12,Wins 3/4 masks (10807 10917 14898)
+Static Multi-Objective (n=25-50; 30 pairs),alns_archive,Static 3-obj Pareto (dist/risk/late),HV_mean,283144156.97,IGD_mean,483.82,0.80,Wins 20/30 vs nsga3 (p=0.00348); faster per run
+Static Multi-Objective (n=25-50; 30 pairs),nsga3,Static 3-obj Pareto (dist/risk/late),HV_mean,101868018.88,IGD_mean,1739.52,1.24,Naive permutation NSGA-III (greedy decode)
+Static Multi-Objective (n=25-50; 30 pairs),nsga3_memetic,Static 3-obj Pareto (dist/risk/late),HV_mean,322845112.40,IGD_mean,276.07,1.82,Route-based memetic NSGA-III; wins 29/30 vs alns_archive (p=5.59e-09)
+Pu et al. (2026) Table 4 single-type (n=400; 10 runs),OUR (3D-SOM+Auction),Pu2026 open-TSP allocation repro (full),Eq14_cost_mean,1673.10,gap_vs_KCA_pct,-0.75,18.28,Wins 6/9 scales (24.6% avg gain vs 9 baselines)
+Pu et al. (2026) Table 4 single-type (n=400; 10 runs),KCA (KMeans+Auction),Pu2026 open-TSP allocation repro (full),Eq14_cost_mean,1685.70,gap_vs_OUR_pct,0.75,14.57,Wins 3/9 scales; only +0.5% avg behind OUR
+Pu et al. (2026) Table 5 multi-type full (n=400; 10 runs),OUR (alpha=3),Pu2026 multi-type repro (full),Eq14_cost_mean,3301.40,rank_at_400,3.00,10.98,3D-SOM dead-neuron issue drops rank to 3rd; 13.8% avg gain (paper 32.9%)
+Pu et al. (2026) Table 5 multi-type full (n=400; 10 runs),OUR-a0 (alpha=0),Pu2026 multi-type repro (full),Eq14_cost_mean,2682.80,gap_vs_OUR_pct,-14.80,9.55,Control disabling type clustering is 14.8% cheaper than OUR
+Pu et al. (2026) Table 5 multi-type full (n=400; 10 runs),KCA (KMeans+Auction),Pu2026 multi-type repro (full),Eq14_cost_mean,2679.60,rank_at_400,1.00,6.45,Wins 9/9 full scales (-15.1% vs OUR)

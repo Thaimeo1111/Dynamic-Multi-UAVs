@@ -101,7 +101,7 @@ def exp_alloc(kind, cfg, mode, workers):
     path = out_dir(mode) / f"alloc_{kind}.csv"
     done = set()
     if path.exists():
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             done = {(r["algo"], int(r["n"]), int(r["run"])) for r in csv.DictReader(f)}
     algos = list(ALGOS) + (["OUR-a0"] if kind == "multi" else [])
     jobs = []
@@ -145,14 +145,14 @@ def exp_dynamic(cfg, mode):
 def _write(path, rows):
     if not rows:
         return
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader(); w.writerows(rows)
 
 
 def _append(path, row):
     new = not path.exists()
-    with open(path, "a", newline="") as f:
+    with open(path, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(row))
         if new:
             w.writeheader()

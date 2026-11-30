@@ -161,6 +161,22 @@ def simulate(seed=1, fig_path=None, quick=False, t_max=3000):
     return log
 
 
+def _event_en(ev):
+    s = str(ev)
+    for k, v in (
+        ("phan bo ban dau", "initial allocation"),
+        ("them 20 task loai C", "add 20 type-C tasks"),
+        ("tiep te diem", "resupply POS"),
+        ("du bao", "pred"),
+        ("pin thap, ve sac", "low battery, returning"),
+        ("sac xong", "charged"),
+        ("hoan thanh moi task", "all tasks done"),
+        ("hoan thanh", "completed"),
+    ):
+        s = s.replace(k, v)
+    return s
+
+
 def _plot(frames, path):
     import matplotlib
     matplotlib.use("Agg")
@@ -180,11 +196,11 @@ def _plot(frames, path):
                 pts = np.array(pts); ax.plot(pts[:, 0], pts[:, 1], "-", lw=0.8, color=ucol[j])
             mk = "o" if fr["state"][j] == "active" else "x"
             ax.scatter(*fr["pos"][j], c=[ucol[j]], marker=mk, s=70, **({"edgecolors": "k"} if mk == "o" else {}))
-        ax.set_title(f"t={fr['t']}: {fr['event'][:45]}", fontsize=8)
+        ax.set_title(f"t={fr['t']}: {_event_en(fr['event'])[:45]}", fontsize=8)
         ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.set_aspect("equal"); ax.tick_params(labelsize=6)
     for ax in axs.flat[len(pick):]:
         ax.axis("off")
-    fig.suptitle("Mo phong dong (tai lap Hinh 14). Sao do = loai A/tiep te, cam = B, xanh = C; o vuong = diem cuu tro; x = UAV dang ve/sac")
+    fig.suptitle("Dynamic Simulation (Reproduction of Pu et al., Fig. 14). Red star = A/resupply, orange = B, blue = C; square = POS; x = returning/charging")
     fig.tight_layout()
-    fig.savefig(path, dpi=110)
+    fig.savefig(path, dpi=200)
     plt.close(fig)
