@@ -14,7 +14,8 @@ ITERS = 1000
 fig, ax = plt.subplots(1, 3, figsize=(13, 3.8))
 for a, path in zip(ax, insts):
     inst = load_instance(path)
-    for name, c, col in (("ALNS day du (adaptive, 4 destroy, 3 repair)", FULL_CFG, "#2a9d5c"), ("ALNS co so (ngau nhien)", BASE_CFG, "#d98b2b")):
+    for name, c, col in (("Full ALNS (Adaptive, 4 Destroy, 3 Repair)", FULL_CFG, "#2a9d5c"),
+                         ("Base ALNS (Uniform Random)", BASE_CFG, "#d98b2b")):
         curves = []
         for s in range(1, 6):
             scn = make_scenario(inst, s, "med", battery=P["battery"], online_frac=cfg["scenario"]["online_frac"])
@@ -24,5 +25,8 @@ for a, path in zip(ax, insts):
         C = np.array(curves); C = C / C[:, :1]          # chuan hoa theo chi phi ban dau
         xs = np.arange(0, ITERS + 1, 10)
         a.plot(xs, C.mean(0), color=col, label=name); a.fill_between(xs, C.min(0), C.max(0), color=col, alpha=.18)
-    a.set_title(inst.name if hasattr(inst, "name") else path); a.set_xlabel("so vong ALNS"); a.set_ylabel("chi phi / chi phi ban dau")
-ax[0].legend(fontsize=7); fig.tight_layout(); fig.savefig("figures/convergence.png", dpi=150); print("ok")
+    a.set_title(inst.name if hasattr(inst, "name") else path, fontsize=11)
+    a.set_xlabel("ALNS Iterations", fontsize=9.5)
+    a.set_ylabel(r"Normalized Cost ($J / J_0$)", fontsize=9.5)
+    a.grid(alpha=0.25)
+ax[0].legend(fontsize=7.5); fig.tight_layout(); fig.savefig("figures/convergence.png", dpi=200); plt.close(fig); print("ok")
