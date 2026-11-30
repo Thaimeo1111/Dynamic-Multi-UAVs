@@ -1,10 +1,12 @@
-# moi truong / IDE / cache
+# moi truong / IDE / cache / log tam
 .venv/
 .idea/
 .claude/
 __pycache__/
 .pytest_cache/
 *.pyc
+/*.log
+logs_*.txt
 
 # rieng tu / ban quyen: khong dua len repo public
 chat_history/
@@ -12,3 +14,14 @@ docs/1.pdf
 
 # RescueNet (CC BY-NC-ND 4.0): tai tu nguon goc, xem data/rescuenet/README.md
 data/rescuenet/*.png
+
+# LaTeX build artifacts
+docs/report/latex/*.aux
+docs/report/latex/*.bbl
+docs/report/latex/*.blg
+docs/report/latex/*.log
+docs/report/latex/*.out
+docs/report/latex/*.toc
+docs/report/latex/*.fls
+docs/report/latex/*.fdb_latexmk
+docs/report/latex/*.synctex.gz
