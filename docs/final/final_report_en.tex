@@ -1,0 +1,763 @@
+% !TEX program = pdflatex
+% Course Project Report: IT4906 -- Evolutionary Computation (SOICT - HUST)
+% Topic: Risk-Aware Dynamic Multi-UAV Routing via Warm-Start Rolling-Horizon ALNS & Memetic NSGA-III
+
+\documentclass[12pt,a4paper]{report}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage[english]{babel}
+  \usepackage{lmodern}
+  \usepackage{microtype}
+\else
+  \usepackage{fontspec}
+  \defaultfontfeatures{Ligatures=TeX}
+\fi
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[top=2.4cm,bottom=2.4cm,left=2.6cm,right=2.2cm,headheight=16pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks,unicode]{hyperref}
+
+\graphicspath{{../../figures/}{./}{./res/}}
+
+\definecolor{NavyPrimary}{HTML}{1E3A5F}
+\definecolor{TealAccent}{HTML}{0F766E}
+\definecolor{SoftTint}{HTML}{F1F5F9}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=NavyPrimary,
+  citecolor=TealAccent,
+  urlcolor=NavyPrimary,
+  pdftitle={IT4906 Project Report - Risk-Aware Dynamic Multi-UAV Routing},
+  pdfauthor={Tran Duc Thai, Nguyen Thanh Long, Dang Nguyen Duc Huy, Nguyen Hoang Phuc}
+}
+
+\linespread{1.2}
+\setlength{\parindent}{0em}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{3em}
+\setlist{itemsep=0.25em, topsep=0.3em}
+\renewcommand{\arraystretch}{1.15}
+
+\DeclareRobustCommand{\algname}[1]{\texttt{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\textit{IT4906 -- Evolutionary Computation (Class 172910)}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE PAGE (HUST / SOICT FORMAT)
+% ==============================================================================
+\begin{titlepage}
+  \centering
+  {\fontsize{13}{16}\selectfont \textbf{HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY}\\}
+  {\fontsize{13}{16}\selectfont \textbf{SCHOOL OF INFORMATION AND COMMUNICATION TECHNOLOGY}\\[0.35cm]}
+  \rule{5cm}{0.6pt}\\[0.6cm]
+  \IfFileExists{./res/Logo_Hust.png}{\includegraphics[height=2.2cm]{Logo_Hust.png}\\[0.6cm]}{\vspace{0.8cm}}
+
+  {\fontsize{11}{14}\selectfont \textbf{COURSE PROJECT REPORT}\\}
+  {\fontsize{11}{14}\selectfont Course: \textbf{IT4906 -- Evolutionary Computation}\\[1.1cm]}
+
+  {\fontsize{16}{21}\selectfont \textbf{RISK-AWARE DYNAMIC MULTI-UAV ROUTING VIA\\WARM-START ROLLING-HORIZON ALNS AND MEMETIC NSGA-III}\\}
+  \vspace{0.3cm}
+  {\normalsize\textit{With Truth--Belief Risk Decoupling, Schedule-Controlled Benchmarking,\\RescueNet Disaster Validation, and Independent Reproduction of Pu et al.\ (2026)}\\[1.3cm]}
+
+  \begin{flushleft}
+    \hspace*{0.3cm}
+    \small
+    \begin{tabular}{l >{\raggedright\arraybackslash}p{9.3cm}}
+      \textbf{Instructor:} & Dr.\ Do Tuan Anh \\[0.4em]
+      \textbf{Project Team:} & Tran Duc Thai -- \texttt{20225214} \textit{(Team Lead)} \\
+      & Nguyen Thanh Long -- \texttt{20235142} \\
+      & Dang Nguyen Duc Huy -- \texttt{202416225} \\
+      & Nguyen Hoang Phuc -- \texttt{20225067} \\[0.4em]
+      \textbf{Class Code:} & \texttt{172910} \\
+      \textbf{Git Branches:} & \texttt{main}, \texttt{origin/develop}, \texttt{uav-risk}, \texttt{longpreliminary}
+    \end{tabular}
+  \end{flushleft}
+
+  \vfill
+  {\fontsize{12}{15}\selectfont \textbf{Hanoi -- December 2026}}
+\end{titlepage}
+
+% ==============================================================================
+% FRONT MATTER (ROMAN NUMERALS)
+% ==============================================================================
+\pagenumbering{roman}
+
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+We sincerely thank our instructor \textbf{Dr.\ Do Tuan Anh} (\textbf{IT4906 -- Evolutionary Computation}, School of Information and Communication Technology, Hanoi University of Science and Technology) for guiding the algorithmic methodology, evolutionary optimization principles, and statistical rigor that shaped this project.
+
+We also express our gratitude to the SoICT--HUST faculty and the authors of the Solomon, Gehring--Homberger, RescueNet, and Pu et al.\ (2026) benchmarks for providing the foundational datasets and comparison baselines used in this study.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+This study addresses the dynamic risk-aware multi-UAV vehicle routing problem with time windows (dVRPTW) in disaster response, characterized by online target arrivals, abrupt deadline shifts, abnormal battery depletion, and moving hazard zones. We formulate a mathematical model that explicitly decouples the ground-truth spatio-temporal risk field (\emph{truth}) from the planner's causal linear extrapolation (\emph{belief}), subject to payload capacity, battery endurance, and dynamic no-fly zone constraints. To solve the resulting online problem, we propose a \textbf{Warm-Start Rolling-Horizon Adaptive Large Neighborhood Search (ALNS)} framework alongside a domain-matched \textbf{route-based memetic NSGA-III} for multi-objective Pareto planning.
+
+Across 1,200 Solomon runs ($N=12$ independent instances), \algname{alns\_dynamic} achieves a mean reference cost $J_{\text{ref}} = 2201.00$, ranking first on all $12/12$ instances and reducing cost by \textbf{44.7\%} over greedy insertion, \textbf{25.3\%} over static ALNS, \textbf{11.0\%} over event-triggered cold re-solving, and \textbf{13.2\%} over periodic cold re-solving sharing the exact same replanning schedule ($p_{\text{Holm}} = 0.00195$). Extended evaluations on 200-customer Homberger instances, a 480-run ablation study, a 711-run sensitivity analysis, a fair 3-way multi-objective comparison, RescueNet disaster masks, and a 1,728-run full-scale reproduction of Pu et al.\ (2026) validate our findings.
+
+\noindent\textbf{Keywords:} Dynamic multi-UAV routing; dVRPTW; risk-aware planning; Truth--Belief decoupling; Rolling-Horizon ALNS; warm-start; memetic NSGA-III; RescueNet.
+
+\chapter*{Work Distribution and Glossary}
+\addcontentsline{toc}{chapter}{Work Distribution and Glossary}
+\section*{Work Distribution (Verified Against Repository Git History)}
+Table~\ref{tab:work_dist_en} records team responsibilities and contributions verified directly against commit history across all four repository branches (\algname{main}, \algname{origin/develop}, \algname{uav-risk}, and \algname{longpreliminary}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Team work distribution verified against Git commit history.}
+  \label{tab:work_dist_en}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X c}
+    \toprule
+    \textbf{No.} & \textbf{Member (ID)} & \textbf{Git Account / Branch} & \textbf{Primary Contributions (Verified on Git)} & \textbf{Share} \\
+    \midrule
+    1 & \textbf{Tran Duc Thai} (\texttt{20225214}) \textit{(Team Lead)} & \algname{tranducthai11a} (\algname{main}, \algname{uav-risk}) & Initialized \algname{solomon\_dynamic/} on \algname{main} (\algname{3b0a763}); built core \algname{uav-risk} codebase (\algname{1b2652a}, 201 files, $+68,155$ lines): Truth--Belief dVRPTW model, risk field, event generator, Rolling-Horizon ALNS \& operators, base NSGA-III, benchmark datasets, and \algname{paper\_repro/}. & \textbf{30\%} \\[0.45em]
+    2 & \textbf{Nguyen Thanh Long} (\texttt{20235142}) & \algname{longnguyendevone} (\algname{longpreliminary}) & Developed \algname{longpreliminary} (8 commits \algname{f85266b}--\algname{2246894}, 100 files, $+20,668/-512$ lines): repo cleanup \& operator/loader fixes; added \algname{resolve\_periodic}, \algname{nsga3\_memetic}, 33 tests; Dem\v{s}ar 2-level stats; completed full Pu et al.\ \algname{alloc\_multi} (909 runs); RescueNet case study, 200-DPI figures, \algname{verify\_numbers.py} (36/36 OK), bilingual reports/LaTeX/slides. & \textbf{30\%} \\[0.45em]
+    3 & \textbf{Dang Nguyen Duc Huy} (\texttt{202416225}) & \algname{Duc Huy} (\algname{origin/develop}) & Implemented random-key Genetic Algorithm prototype on \algname{origin/develop} (\algname{1a6971a}, $+182$ lines: \algname{ga\_optimizer.py}, \algname{test\_ga.py}, \algname{.gitignore}); single-objective evolutionary benchmarking support, table/figure compilation, and slide assembly. & \textbf{20\%} \\[0.45em]
+    4 & \textbf{Nguyen Hoang Phuc} (\texttt{20225067}) & Literature \& Docs & Literature survey and qualitative comparison synthesis (29 references), bilingual report proofreading/formatting, and defense script \& Q\&A preparation \textit{(non-code documentation track)}. & \textbf{20\%} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section*{Glossary of Technical Abbreviations}
+Key technical terms used in this report include: \textbf{UAV} (Unmanned Aerial Vehicle), \textbf{VRPTW / dVRPTW} (Dynamic Vehicle Routing Problem with Time Windows), \textbf{ALNS} (Adaptive Large Neighborhood Search), \textbf{GA} (Genetic Algorithm), \textbf{NSGA-III} (Non-dominated Sorting Genetic Algorithm III), \textbf{Truth--Belief Split} (decoupling ground-truth hazard trajectories from causal planner extrapolation), \textbf{Warm-Start} (reusing trimmed feasible route tails across replanning epochs), \textbf{HV} (Hypervolume), \textbf{IGD} (Inverted Generational Distance), \textbf{SOTA} (State of the Art), \textbf{RescueNet} (10-class semantic disaster segmentation dataset), and \textbf{3D-SOM / KCA / RBF-MKELM} (methods from Pu et al.\ 2026).
+
+\tableofcontents
+\listoftables
+\listoffigures
+
+% ==============================================================================
+% MAIN BODY (ARABIC NUMERALS)
+% ==============================================================================
+\clearpage
+\pagenumbering{arabic}
+
+% ------------------------------------------------------------------------------
+% CHAPTER 1
+% ------------------------------------------------------------------------------
+\chapter{Introduction}
+
+\section{Disaster Response Context and Multi-UAV Coordination}
+Unmanned Aerial Vehicles (UAVs) play a central role in post-disaster relief operations---including floods, earthquakes, landslides, and wildfires---by providing rapid aerial mobility, traversing damaged ground infrastructure, and conducting simultaneous reconnaissance, damage assessment, and emergency supply delivery~\cite{ghauri2024review,alqefari2025multiuav}. Unlike conventional commercial parcel delivery, coordinating a heterogeneous mission profile across a multi-UAV fleet in disaster environments faces four coupled sources of uncertainty:
+\begin{enumerate}
+  \item \textbf{Dynamic target arrivals:} Service or reconnaissance requests emerge continuously during execution rather than being fully revealed prior to takeoff at $t = 0$~\cite{pillac2013review,larsen2002partially}.
+  \item \textbf{Urgency and time-window shifts:} Service deadlines at critical locations may tighten or relax unexpectedly as field conditions evolve~\cite{wang2022multiperiod}.
+  \item \textbf{Abnormal battery depletion:} Adverse wind gusts, payload drag, or localized hardware faults accelerate battery consumption beyond nominal rates.
+  \item \textbf{Spatio-temporal hazard evolution:} Moving hazards such as spreading fires, severe turbulence, or structural collapses accumulate flight risk exposure and generate dynamic no-fly zones whenever hazard intensity exceeds safety thresholds~\cite{borges2024safe}.
+\end{enumerate}
+
+\section{Research Gaps and Four Research Questions}
+Existing multi-UAV routing formulations predominantly address static Vehicle Routing Problems with Time Windows (VRPTW)~\cite{solomon1987algorithms} or conflate the planner's state estimate with true hazard evolution when hazard centers redirect unexpectedly. Standard baseline policies exhibit complementary weaknesses: greedy insertion reacts instantaneously but yields poor global routes; one-shot static optimization degrades severely under dynamic events; and cold re-solving from scratch at each event discards intact route structure, induces excessive UAV-to-target reassignments, and wastes limited search budgets even when invoked periodically.
+
+Meanwhile, the recent two-level allocation framework of Pu et al.\ (2026)~\cite{pu2026dynamic}---combining 3D-SOM clustering, secondary auctioning, hierarchical TSP routing, and RBF-MKELM--AOO demand forecasting---demonstrates strong results on open-route task allocation, yet omits soft--hard time windows, continuous spatio-temporal no-fly zones, and publicly released source code for direct verification.
+
+To guide our investigation, we examine four explicit research questions (RQ1--RQ4):
+\begin{itemize}
+  \item \textbf{RQ1 (Schedule-Controlled Effectiveness):} Does Warm-Start Rolling-Horizon ALNS (\algname{alns\_dynamic}) achieve statistically significant improvements over greedy insertion, static ALNS, cold event-driven re-solving (\algname{resolve}), and schedule-matched periodic cold re-solving (\algname{resolve\_periodic}) across Solomon and 200-customer benchmarks?
+  \item \textbf{RQ2 (Component Attribution via Ablation):} Which architectural mechanisms---rolling-horizon updates, warm-starting, or risk-specific ALNS destroy/repair heuristics---actually drive performance gains?
+  \item \textbf{RQ3 (Fair Evolutionary Multi-Objective Trade-offs):} When representation asymmetry is removed via route-based memetic NSGA-III (\algname{nsga3\_memetic}), how do Hypervolume, IGD, and runtime compare against naive permutation NSGA-III and single-weight ALNS archiving under equal evaluation budgets?
+  \item \textbf{RQ4 (Real Disaster Maps \& Independent SOTA Auditing):} How does warm-starting behave under severely fragmented static disaster masks in RescueNet, and do the headline claims of Pu et al.\ (2026) hold up under full-scale independent reproduction?
+\end{itemize}
+
+\section{Main Contributions and Report Organization}
+This project proposes and rigorously evaluates a \textbf{Warm-Start Rolling-Horizon ALNS} framework with three primary contributions:
+\begin{enumerate}
+  \item \textbf{Risk-Aware dVRPTW Formulation with Truth--Belief Decoupling:} We establish an exact mathematical model incorporating payload capacity, single-flight battery limits, soft time windows, dynamic no-fly zones ($\hat{R} > \theta_{\text{ban}}$), and four online event classes, explicitly separating the true hazard field (\emph{truth}) from the planner's causal linear extrapolation (\emph{belief}) at each decision epoch.
+  \item \textbf{Warm-Start Rolling-Horizon ALNS with Schedule-Controlled Verification:} We design a hybrid replanning trigger combining critical events, spaced new-target batches, and fixed periodic updates $\Delta t$, paired with causal trajectory freezing and feasible-tail reuse in Adaptive Large Neighborhood Search~\cite{ropke2006alns}. Across 1,200 Solomon runs ($n=25$--$100$), our method reduces mean reference cost $J_{\text{ref}}$ by \textbf{44.7\%} over greedy insertion, \textbf{25.3\%} over static ALNS, \textbf{11.0\%} over event-driven cold re-solving, and \textbf{13.2\%} over \algname{resolve\_periodic} ($p_{\text{Holm}} = 0.00195$ at the independent instance level $N=12$), while cutting mid-mission target reassignments by \textbf{56.9\%}.
+  \item \textbf{Scalability, Fair Multi-Objective Memetic Benchmarking, Disaster Validation, and SOTA Reproduction:} We evaluate scaling on 200-customer Gehring--Homberger benchmarks~\cite{homberger1999two}, conduct a 480-run component ablation and a 711-run sensitivity analysis, construct a domain-matched \textbf{route-based memetic NSGA-III}~\cite{deb2014nsga3,zitzler1999spea} benchmark against naive permutation NSGA-III and single-weight ALNS archiving, validate performance on real segmentation masks from RescueNet~\cite{rahnemoonfar2023rescuenet}, and perform a complete full-scale reproduction of Pu et al.\ (2026)~\cite{pu2026dynamic}.
+\end{enumerate}
+
+The remainder of this report is organized as follows: \textbf{Chapter~\ref{chap:related}} reviews theoretical foundations and related work; \textbf{Chapter~\ref{chap:method}} details the mathematical model, Rolling-Horizon ALNS architecture, pseudocode, complexity, and memetic NSGA-III; \textbf{Chapter~\ref{chap:experiments}} presents all empirical findings, statistical audits, Pu et al.\ reproduction results, and the RescueNet case study; \textbf{Chapter~\ref{chap:discussion}} discusses practical significance, negative findings, technical challenges, and threats to validity; \textbf{Chapter~\ref{chap:conclusion}} summarizes conclusions and future work; and \textbf{Appendix~\ref{app:git}} documents the four Git branches and reproducibility commands.
+
+% ------------------------------------------------------------------------------
+% CHAPTER 2
+% ------------------------------------------------------------------------------
+\chapter{Theoretical Foundations and Related Work}\label{chap:related}
+
+\section{Dynamic Vehicle Routing with Time Windows}
+Solomon (1987)~\cite{solomon1987algorithms} established standard clustered, random, and mixed (C/R/RC) VRPTW benchmarks, later scaled to 200--1,000 customers by Homberger and Gehring (1999)~\cite{homberger1999two}. Because VRPTW generalizes the Traveling Salesman Problem, it is strongly NP-hard~\cite{lenstra1981complexity,savelsbergh1985local}, motivating metaheuristics for tractable decision making. Under dynamic settings (dVRP), operational inputs unfold progressively over the horizon. Pillac et al.\ (2013)~\cite{pillac2013review} classify dynamic routing problems across information evolution and stochasticity dimensions, while Psaraftis et al.\ (2016)~\cite{psaraftis2016dynamic} and Ritzinger et al.\ (2016)~\cite{ritzinger2016survey} survey event-driven, periodic rolling-horizon, and anticipatory replanning paradigms. To quantify dynamic intensity, Larsen et al.\ (2002)~\cite{larsen2002partially} formalized the \emph{degree of dynamism} as the ratio of online requests to total demand---directly motivating the online reveal fraction used in our scenario generator.
+
+\section{Dynamic Multi-UAV Routing in Disaster Response}
+Ghauri et al.\ (2024)~\cite{ghauri2024review} and Alqefari and Menai (2025)~\cite{alqefari2025multiuav} categorize dynamic multi-UAV task allocation into distributed auctions, hybrid metaheuristics, and reinforcement learning. Wang et al.\ (2022)~\cite{wang2022multiperiod} study multiperiod UAV path planning under shifting geohazard emergency priorities, whereas Borges et al.\ (2024)~\cite{borges2024safe} combine dynamic risk maps with battery constraints in aid delivery. Nevertheless, few studies explicitly decouple ground-truth hazard dynamics from the planner's causal forecast (\emph{truth} vs.\ \emph{belief}) or verify algorithmic components via systematic ablations across both small/medium and 200-target benchmarks.
+
+\section{Evolutionary Algorithms, ALNS, and Multi-Objective NSGA-III}
+Shaw (1998)~\cite{shaw1998using} introduced Large Neighborhood Search with relatedness-based removal, which Ropke and Pisinger (2006)~\cite{ropke2006alns} extended into \textbf{Adaptive Large Neighborhood Search (ALNS)} via roulette-wheel operator weight adaptation and simulated annealing acceptance. Because ALNS naturally preserves valid partial routes (\emph{warm-start}) before locally repairing affected customers, it is exceptionally well suited for online replanning. In parallel, on branch \algname{origin/develop}, our team also prototyped a random-key priority Genetic Algorithm (GA) decoding snapshots via tournament selection, uniform crossover, and gene mutation.
+
+In many-objective optimization, Deb et al.\ (2002)~\cite{deb2002nsga2} introduced NSGA-II using non-dominated sorting and crowding distance, and Deb and Jain (2014)~\cite{deb2014nsga3,jain2014nsga3} proposed \textbf{NSGA-III} with Das--Dennis reference directions (widely available in \texttt{pymoo}~\cite{blank2020pymoo}). Pareto set quality is standardly measured via \textbf{Hypervolume (HV)}~\cite{zitzler1999spea,zitzler2003performance} and \textbf{Inverted Generational Distance (IGD)}~\cite{coello2005igd}. To avoid unfair \emph{strawman} comparisons between naive permutation encodings and domain-tuned local search, we implement a \textbf{route-based memetic NSGA-III} integrating route crossover with VRPTW destroy/repair operators.
+
+\section{Independent SOTA Reproduction, Disaster Datasets, and Statistical Rigor}
+Pu et al.\ (2026)~\cite{pu2026dynamic} proposed a two-level allocation pipeline combining 3D-SOM clustering, secondary auctions, hierarchical TSP, and RBF-MKELM--AOO demand forecasting. Beyond contrasting constraint models, we independently reproduce all major experiments of~\cite{pu2026dynamic} across full task scales to examine $\alpha$-sensitivity, hyperparameter overfitting, and fleet battery synchronization. For real-world disaster terrain modeling, we derive static background risk layers from 10-class semantic segmentation masks in \textbf{RescueNet}~\cite{rahnemoonfar2023rescuenet} (complementing victim-detection benchmarks such as C2A~\cite{nihal2024c2a}). Following the non-parametric protocol pairing Friedman omnibus tests~\cite{friedman1937use} with Wilcoxon signed-rank post-hoc tests~\cite{wilcoxon1945individual} and Holm step-down adjustments~\cite{holm1979simple} systematized by Dem\v{s}ar (2006)~\cite{demsar2006statistical}, we perform statistical inference at both the run-pair and independent instance levels alongside non-parametric effect sizes ($A_{12}$, Cliff's $\delta$, and rank-biserial correlation)~\cite{vargha2000critique}. Table~\ref{tab:qualitative} contrasts representative prior studies with our framework.
+
+\begin{table}[htbp]
+\centering
+\caption{Qualitative comparison of representative studies and the proposed framework.}
+\label{tab:qualitative}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Study & Online Events & Dynamic Risk Map & Truth--Belief Split & Time Windows & Battery \& No-Fly Zones & Ablation \& Stats & Disaster Data \& Code \\
+\midrule
+Solomon (1987)~\cite{solomon1987algorithms} & --- & --- & --- & Hard & --- & Foundational & C/R/RC benchmarks \\
+Pillac et al.\ (2013)~\cite{pillac2013review} & Yes & --- & --- & Yes & Variant-dependent & Taxonomy & dVRP survey \\
+Wang et al.\ (2022)~\cite{wang2022multiperiod} & Periodic & Dynamic priority & --- & Multiperiod & Range limit & Empirical & Geohazard case \\
+Borges et al.\ (2024)~\cite{borges2024safe} & --- & Yes & --- & --- & Battery + risk & Empirical & Aid scenarios \\
+Pu et al.\ (2026)~\cite{pu2026dynamic} & Forecast-driven & --- & --- & --- & Dynamic battery (no ban) & No deep ablation & Closed source \\
+\textbf{Proposed (This Work)} & \textbf{Yes (4 types)} & \textbf{Yes (Noisy-OR)} & \textbf{Yes (causal)} & \textbf{Soft (penalized)} & \textbf{Hard battery + dynamic ban} & \textbf{480-run ablation + Dem\v{s}ar} & \textbf{RescueNet + open code} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CHAPTER 3
+% ------------------------------------------------------------------------------
+\chapter{Mathematical Model and Proposed Method}\label{chap:method}
+
+\section{Mathematical Formulation of Risk-Aware dVRPTW}
+
+\subsection{Sets, Parameters, and Decision State}
+Consider a homogeneous fleet $\mathcal{K} = \{1, \dots, K\}$ of UAVs departing from and returning to a central depot $0$ at coordinates $p_0 \in \mathbb{R}^2$ before the planning horizon $H$. The service set $\mathcal{N} = \{1, \dots, n\}$ assigns each target $i \in \mathcal{N}$ coordinates $p_i$, payload demand $q_i$, time window $[e_i, \ell_i]$, service duration $s_i$, and reveal time $r_i \ge 0$ ($r_i = 0$ if known prior to takeoff). Each UAV flies at nominal speed $v$ (default $1.0$) with payload capacity $Q$ and energy capacity $E$ at consumption rate $\varepsilon$ per unit distance (equivalently maximum range $B = E/\varepsilon$, set to $B=300$ for Solomon and $B=450$ for 200-customer Homberger instances). The Euclidean distance between nodes $u$ and $w$ is $d_{uw} = \lVert p_u - p_w \rVert_2$.
+
+\subsection{Spatio-Temporal Risk Field: Decoupling Truth and Belief}
+A normalized hazard field $R(x, t) \in [0, 1]$ over the 2D domain $\Omega = [x_0, x_1] \times [y_0, y_1]$ (discretized into $2.0 \times 2.0$ grid cells) fuses a static terrain risk layer $R_{\text{static}}(x)$ (if present, e.g., from disaster imagery) with dynamic Gaussian hazard centers $\mathcal{H}(t)$ via noisy-OR aggregation as formalized in~\eqref{eq:risk_field}:
+\begin{equation}\label{eq:risk_field}
+r_h(x, t) = a_h(t)\,\exp\!\left(-\frac{\lVert x - c_h(t)\rVert_2^2}{2\sigma_h^2}\right), \qquad
+R(x, t) = 1 - \big(1 - R_{\text{static}}(x)\big)\prod_{h \in \mathcal{H}(t)}\big(1 - r_h(x, t)\big).
+\end{equation}
+To model online uncertainty faithfully, the simulator strictly separates two hazard views:
+\begin{itemize}
+  \item \textbf{Ground-truth field (\emph{truth}, $R(x,t)$):} The true piecewise-linear trajectories of all hotspots, including newly spawned hazards or sudden heading changes; used solely to advance physical UAV flight and compute final executed metrics.
+  \item \textbf{Planner belief field (\emph{belief}, $\hat{R}_\tau(x,t)$):} The causal estimate available to the planner at epoch $\tau$. Only active hotspots ($t_{\text{start},h} \le \tau < t_{\text{end},h}$) are observed, and their future positions are linearly extrapolated using instantaneous velocities at $\tau$, with zero foreknowledge of future turns or hazard disappearances.
+\end{itemize}
+
+Risk exposure along a leg $u \to w$ departing at $t_0$ is approximated via $S = 6$ uniform midpoint samples as defined in~\eqref{eq:risk_integral}:
+\begin{equation}\label{eq:risk_integral}
+\rho(u, w, t_0) = \int_0^{d_{uw}} \hat{R}_\tau\!\left(p_u + \frac{s}{d_{uw}}(p_w - p_u),\; t_0 + \frac{s}{v}\right) ds.
+\end{equation}
+At each replanning epoch, departure times are quantized into buckets of width $d_B = 20$ to precompute an exposure lookup tensor $X_{b,u,w}$ and a no-fly leg mask $\mathrm{BAN}_{b,u,w}$ ($\mathrm{BAN}_{b,u,w} = 1$ whenever any sample outside a depot safety radius $r_{\text{safe}} = 8.0$ satisfies $\hat{R}_\tau > \theta_{\text{ban}}$, default $\theta_{\text{ban}} = 0.8$).
+
+\subsection{Objective \texorpdfstring{$J(\pi)$}{J(pi)}, Reference Cost \texorpdfstring{$J_{\text{ref}}$}{Jref}, and Constraints}
+At decision epoch $\tau$, all started services and committed in-flight legs are frozen; UAV $k$ begins from its state node $x_k$ (available at $t_k \ge \tau$) with remaining range $B_k$ and payload $Q_k$. Along a residual route $\pi_k = (i_1, \dots, i_L)$, arrival times $a_j$, service starts $\sigma_j = \max(a_j, e_{i_j}, r_{i_j})$, departures $\text{dep}_j = \sigma_j + s_{i_j}$, and soft lateness $\theta_j = \max(0, \sigma_j - \ell_{i_j})$ are propagated sequentially. Denoting unserved targets as $\mathcal{U}$, each planning subproblem minimizes~\eqref{eq:objective}:
+\begin{equation}\label{eq:objective}
+\min_{\pi}\; J(\pi) = w_d \sum_{k=1}^{K} D_k + w_r \sum_{k=1}^{K} \sum_{(u,w)\in\pi_k} \rho(u,w,t_{\text{dep}}) + w_\ell \sum_{k=1}^{K} \sum_{j\in\pi_k} \theta_j + w_u |\mathcal{U}|,
+\end{equation}
+with default weights $(w_d, w_r, w_\ell, w_u) = (1.0,\; 5.0,\; 1.0,\; 300.0)$, subject to five hard constraints: \textbf{(C1)} residual route distance to depot $D_k \le B_k$; \textbf{(C2)} residual demand $\sum_{i\in\pi_k} q_i \le Q_k$; \textbf{(C3)} no banned legs $\mathrm{BAN}_{b,u,w} = 0$; \textbf{(C4)} depot return time $t_k^{\text{ret}} \le H$; and \textbf{(C5)} at most one visit per target.
+
+To ensure fair cross-parameter comparisons (especially in sensitivity runs varying internal $w_r$), end-of-episode execution quality is reported via \textbf{reference cost $J_{\text{ref}}$} in~\eqref{eq:jref}, evaluated on the ground-truth trajectory using fixed weights $(1.0,\; 5.0,\; 1.0,\; 300.0)$:
+\begin{equation}\label{eq:jref}
+J_{\text{ref}} = \sum_{k=1}^{K} D_k^{\text{real}} + 5.0 \sum \rho^{\text{real}} + \sum \theta_j^{\text{real}} + 300.0\,|\mathcal{U}^{\text{real}}|.
+\end{equation}
+Auxiliary operational metrics include actual distance flown inside unexpectedly shifting no-fly zones (\algname{ban\_dist}), mid-air battery losses ($n_{\text{lost}}$), replanning count (\algname{replans}), and target-to-UAV reassignments (\algname{reassign}). A uniform minimal safety reflex applied across all methods drops the next stop whenever actual remaining energy cannot cover travel to that target plus depot return.
+
+\section{Rolling-Horizon Architecture and Warm-Start Mechanism}
+The dynamic coordinator executes a closed-loop rolling-horizon cycle (Figure~\ref{fig:rh_arch_en} and Algorithm~\ref{alg:rolling}) over three mechanisms:
+\begin{enumerate}
+  \item \textbf{Hybrid Trigger Schedule:} Replanning is invoked at (i) all critical dynamic events (\algname{risk\_change}, \algname{battery\_drop}, \algname{deadline\_change}), (ii) \algname{new\_target} arrivals batched by a minimum separation $\Delta_{\text{gap}} = 40.0$ to prevent disruptive rapid-fire restarts, and (iii) fixed periodic epochs $\Delta t = 100.0$ to refresh linear hazard extrapolations under nonlinear hotspot motion.
+  \item \textbf{Causal Freezing:} Before each trigger $\tau$, the simulator advances UAVs along the \emph{truth} field to $\tau$. Targets already served or currently undergoing service remain locked; in-flight UAVs stay committed to their current next stop, and only unexecuted route tails enter the snapshot subproblem.
+  \item \textbf{Warm-Start Repair:} Instead of initializing from empty routes, remaining planned sequences are extracted into the new snapshot. Whenever a battery drop or newly expanded no-fly zone renders a route tail infeasible, tail trimming iteratively removes trailing stops until all hard constraints (C1)--(C5) hold, pushing trimmed and newly revealed targets into $\mathcal{U}$ for regret-2 reinsertion.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.85cm and 0.9cm,
+    box/.style={rectangle, rounded corners=4pt, draw=NavyPrimary, fill=SoftTint, thick, text width=3.4cm, align=center, minimum height=1.05cm, font=\scriptsize},
+    accent/.style={rectangle, rounded corners=4pt, draw=TealAccent, fill=white, thick, text width=3.5cm, align=center, minimum height=1.05cm, font=\scriptsize},
+    arr/.style={-{Stealth[length=2.3mm]}, thick, NavyPrimary}
+  ]
+    \node[box] (trig) {\textbf{1. Hybrid Trigger}\\Critical events, batched \algname{new\_target} ($\Delta_{\text{gap}}=40$) \& periodic $\Delta t=100$};
+    \node[box, right=of trig] (sim) {\textbf{2. Truth Advance}\\Execute physical flight to $\tau$ \& freeze committed legs};
+    \node[accent, right=of sim] (snap) {\textbf{3. Belief Snapshot}\\Linear extrapolate $\hat{R}_\tau$, build $X_{b,u,w}$ \& $\mathrm{BAN}_{b,u,w}$};
+    \node[accent, below=of snap] (warm) {\textbf{4. Warm-Start \& Trim}\\Extract old tails, trim infeasible stops under (C1)--(C5)};
+    \node[box, left=of warm] (alns) {\textbf{5. Dynamic ALNS}\\4 Destroy + 3 Repair + Roulette Weights + SA};
+    \node[box, left=of alns] (plan) {\textbf{6. Plan Dispatch}\\Assign updated residual routes, update \algname{reassign}};
+
+    \draw[arr] (trig) -- (sim);
+    \draw[arr] (sim) -- (snap);
+    \draw[arr] (snap) -- (warm);
+    \draw[arr] (warm) -- (alns);
+    \draw[arr] (alns) -- (plan);
+    \draw[arr] (plan) -- (trig);
+  \end{tikzpicture}
+  \caption{Closed-loop rolling-horizon coordination workflow with warm-start tail trimming.}
+  \label{fig:rh_arch_en}
+\end{figure}
+
+\section{Dynamic ALNS Design and Destroy/Repair Operators}
+At each trigger epoch, ALNS (Algorithm~\ref{alg:alns}) performs $N_{\text{iter}}$ iterations ($150/250/400/600$ for $n = 25/50/100/200$):
+\begin{itemize}
+  \item \textbf{Four Destroy Operators:} (1) \algname{random} (uniform removal of $q$ targets); (2) \algname{worst} (probabilistic removal weighted by marginal cost savings with randomization power $p=3$); (3) \algname{related} (Shaw removal~\cite{shaw1998using} clustering targets by proximity, time-window overlap, and demand); and (4) \algname{risk} (scoring targets by local risk $+ 2\times$ risk surge over the next 3 time buckets $+ 0.02\times$ adjacent leg exposure).
+  \item \textbf{Three Repair Operators:} Guided by an $\mathcal{O}(L)$ incremental surrogate scan (including downstream lateness propagation) followed by exact route verification: (1) \algname{greedy} (minimum marginal insertion cost $< w_u$); (2) \algname{regret2} (second-best vs.\ best insertion regret); and (3) \algname{riskprio} (ordering unassigned targets by $\text{urgency}\times(0.05 + R_{\text{now}} + 2\cdot\text{trend})$ with $\text{urgency} = (1 + \text{slack}/50)^{-1}$).
+  \item \textbf{Adaptation \& Acceptance:} Roulette-wheel operator weights update every $\text{segment} = 50$ iterations with reaction factor $\rho = 0.1$ and score tiers $\sigma = (33, 9, 3)$~\cite{ropke2006alns}. Candidate acceptance uses simulated annealing cooling exponentially from $T_0 = \frac{0.05\max(\text{cost}_0, 1)}{\ln 2}$ to $0.002\,T_0$.
+\end{itemize}
+
+\section{Pseudocode}
+
+\begin{algorithm}[htbp]
+\caption{Rolling-Horizon Simulation and Replanning Loop}
+\label{alg:rolling}
+\begin{algorithmic}[1]
+\Require Instance $I$, Scenario $S$ (events $\mathcal{E}$, truth RiskField $R_{\text{truth}}$), Parameters $P$, Horizon $T_{\text{end}}$, $\Delta_{\text{gap}}$, $\Delta t$
+\Ensure Executed metrics $(J_{\text{ref}}, \text{dist}, \text{risk}, \text{late}, \text{unserved}, \algname{ban\_dist}, \algname{replans}, \algname{reassign})$
+\State Initialize $\text{Sim}(I, S, P)$ with all $K$ UAVs at depot $p_0$, $t_k \gets 0$, $\text{bat}_k \gets B_0$, $\text{seq}_k \gets []$
+\State $\text{Triggers} \gets \text{BuildHybridTriggers}(\mathcal{E}, T_{\text{end}}, \Delta_{\text{gap}}, \Delta t)$ \Comment{includes $t_0 = 0.0$}
+\State $\text{prev\_assign} \gets \emptyset$
+\For{$\text{idx}, \tau \in \text{enumerate}(\text{Triggers})$}
+  \State $\text{Sim.AdvanceTruth}(\tau)$ \Comment{execute flight and freeze committed legs}
+  \State $\text{pb} \gets \text{BuildSnapshotProblem}(\text{Sim}, \tau, R_{\text{truth}}.\text{Belief}(\tau))$
+  \State $\text{init\_routes} \gets \text{ExtractWarmRoutes}(\text{Sim}, \text{pb})$
+  \State $\text{sol} \gets \text{WarmStartALNS}(\text{pb}, \text{init\_routes}, \text{iters}=N_{\text{iter}}(n), \text{seed}=\text{seed}\times 7919 + \text{idx})$
+  \State $\text{Sim.SetPlan}(\text{sol.routes})$
+  \State Update $\algname{reassign}$ counter against $\text{prev\_assign}$; $\text{prev\_assign} \gets \text{current assignment}$
+\EndFor
+\State $\text{Sim.AdvanceTruth}(T_{\text{end}} + 1.0)$
+\State \Return $\text{Sim.Metrics}()$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Warm-Start Adaptive Large Neighborhood Search}
+\label{alg:alns}
+\begin{algorithmic}[1]
+\Require Snapshot Problem $\text{pb}$, warm $\text{init\_routes}$, budget $N_{\text{iter}}$, configuration $\text{cfg} = (\mathcal{D}, \mathcal{R}, \sigma, \rho, q_{\text{lo}}, q_{\text{hi}})$
+\Ensure Best feasible solution $\text{best}$
+\If{$\text{cfg.warm}$ \textbf{and} $\text{init\_routes} \neq \text{None}$}
+  \State $\text{cur} \gets \text{BuildAndTrimInfeasibleTails}(\text{pb}, \text{init\_routes})$
+\Else
+  \State $\text{cur} \gets \text{EmptySolution}(\text{pb})$
+\EndIf
+\State $\text{cur} \gets \text{RepairRegret2}(\text{pb}, \text{cur})$; \quad $\text{best} \gets \text{cur.Copy}()$
+\State Initialize uniform operator weights $w_d \gets 1$, $w_r \gets 1$; scores $s_d \gets 0$, $s_r \gets 0$
+\State $T \gets \max(10^{-9},\; 0.05 \max(\text{cur.cost}, 1.0)/\ln 2)$; \quad $\text{cool} \gets (0.002)^{1/N_{\text{iter}}}$
+\For{$\text{it} = 1$ \textbf{to} $N_{\text{iter}}$}
+  \State Sample $d_i \sim \text{Roulette}(w_d)$, $r_j \sim \text{Roulette}(w_r)$
+  \State $q \gets \text{clamp}(\text{round}(\text{Uniform}(q_{\text{lo}}, q_{\text{hi}}) \cdot |\text{assigned}(\text{cur})|),\; 1,\; q_{\max})$
+  \State $\text{cand} \gets \text{cur.Copy}()$; \quad Apply $d_i(\text{pb}, \text{cand}, q)$ then $r_j(\text{pb}, \text{cand})$
+  \State $\delta \gets \text{cand.cost} - \text{cur.cost}$
+  \If{$\text{cand.cost} < \text{best.cost}$}
+    \State $\text{best} \gets \text{cand.Copy}()$; $\text{cur} \gets \text{cand}$; $\text{sc} \gets \sigma_1$
+  \ElsIf{$\delta < 0$}
+    \State $\text{cur} \gets \text{cand}$; $\text{sc} \gets \sigma_2$
+  \ElsIf{$\delta > 0$ \textbf{and} $\text{Rand}() < \exp(-\delta / T)$}
+    \State $\text{cur} \gets \text{cand}$; $\text{sc} \gets \sigma_3$
+  \ElsIf{$|\delta| \le 10^{-9}$}
+    \State $\text{cur} \gets \text{cand}$; $\text{sc} \gets 0$
+  \EndIf
+  \State $s_d[d_i] \gets s_d[d_i] + \text{sc}$; \quad $s_r[r_j] \gets s_r[r_j] + \text{sc}$; \quad $T \gets T \cdot \text{cool}$
+  \If{$\text{it} \bmod \text{segment} = 0$}
+    \State Update $w_d, w_r$ with reaction factor $\rho$; reset $s_d, s_r \gets 0$
+  \EndIf
+\EndFor
+\State \Return $\text{best}$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Complexity Analysis and Memetic NSGA-III Extension}
+Because classical static VRPTW arises as a special case ($\mathcal{H} = \emptyset$, $B \to \infty$, $r_i = 0\;\forall i$), the problem is strongly \textbf{NP-hard}~\cite{solomon1987algorithms,lenstra1981complexity}. Per replanning epoch, constructing the risk and no-fly tables takes $\mathcal{O}((n+K)^2 \cdot S)$, exact single-route evaluation requires $\mathcal{O}(L)$, and route-wide insertion scanning takes $\mathcal{O}(n)$, giving $\mathcal{O}(q \cdot n)$ per ALNS iteration ($\mathcal{O}(q^2 n)$ under \algname{regret2}) and $\mathcal{O}(N_{\text{iter}} \cdot q \cdot n)$ per replan.
+
+For static 3-objective optimization $(\sum D_k,\; \sum \rho,\; \sum \theta_j + \tfrac{w_u}{w_\ell}|\mathcal{U}|)$, alongside naive permutation NSGA-III and single-weight ALNS archiving, we design a \textbf{route-based memetic NSGA-III}. In each generation, offspring inherit half of one parent's UAV routes (with duplicate removals from the second parent), undergo an ALNS destroy/repair perturbation under Dirichlet-sampled weight profiles $(w_d, w_r, w_\ell)$, and are evaluated on the exact unweighted objective vector before Deb and Jain (2014)~\cite{deb2014nsga3} reference-point niching selects survivors.
+
+% ------------------------------------------------------------------------------
+% CHAPTER 4
+% ------------------------------------------------------------------------------
+\chapter{Experimental Results and Deep Audits}\label{chap:experiments}
+
+\section{Benchmarks, Hardware Environment, and Computational Budget}
+All experiments were executed on a workstation equipped with an \textbf{Intel Core i7-12700H} processor (20 logical threads), \textbf{16~GB RAM} (15.7~GB usable), Windows 11, and Python 3.14.3, using deterministic random seeds keyed to each \texttt{(instance, seed, intensity)} tuple.
+\begin{itemize}
+  \item \textbf{Benchmark Suites:}
+  \begin{itemize}
+    \item \emph{Solomon (12 core instances)~\cite{solomon1987algorithms}:} Four $n=25$ instances (\algname{C101}, \algname{C109}, \algname{R101}, \algname{RC101}), four $n=50$ prefixes (\algname{C101}, \algname{C106}, \algname{R101}, \algname{RC101}), and four full $n=100$ instances (\algname{C101}, \algname{C109}, \algname{R101}, \algname{RC101}).
+    \item \emph{Gehring--Homberger (3 large-scale instances)~\cite{homberger1999two}:} \algname{C1\_2\_1}, \algname{R1\_2\_1}, and \algname{RC1\_2\_1} at $n=200$ (type-1, capacity $Q=200$, range $B=450$).
+    \item \emph{RescueNet~\cite{rahnemoonfar2023rescuenet}:} Five test segmentation masks (\algname{10801}, \algname{10807}, \algname{10917}, \algname{11358}, \algname{14898}) mapped onto a $50\times 50$ static terrain risk grid paired with \algname{RC101\_050}.
+  \end{itemize}
+  \item \textbf{Default Configuration:} Objective weights $(w_d, w_r, w_\ell, w_u) = (1.0,\; 5.0,\; 1.0,\; 300.0)$, range $B=300$ (Solomon), no-fly threshold $\theta_{\text{ban}}=0.8$, depot safety radius $r_{\text{safe}}=8.0$, online reveal fraction $0.3$, minimum arrival-batch gap $\Delta_{\text{gap}}=40.0$, and periodic trigger $\Delta t = 100.0$. ALNS budgets are $150/250/400/600$ iterations for $n=25/50/100/200$; single-shot \algname{alns\_static} and \algname{dyn\_no\_rolling} receive $3\times$ iterations at $t=0$.
+  \item \textbf{Total Evaluation Volume:} 1,200 main Solomon runs (5 algorithms $\times$ 12 instances $\times$ 20 seeds) + 400 new ablation runs (+80 shared control runs) + 576 sensitivity runs ($n \le 50$) + 75 large-scale runs ($n=200$, 5 algorithms) + 135 large-scale sensitivity runs + 90 static multi-objective runs (3 algorithms $\times$ 3 instances $\times$ 10 seeds) + 75 RescueNet runs + 1,728 full-scale Pu et al.\ (2026) reproduction runs (819 single-type + 909 multi-type). Automated integrity checks confirmed \textbf{zero missing, duplicate, NaN, or errored records}.
+\end{itemize}
+
+\section{Small-Scale Baselines and ALNS Convergence Calibration}
+Across six small Solomon instances ($n \in \{25, 50\} \times 5$ seeds), event-triggered cold \algname{resolve} outperforms \algname{alns\_static} and \algname{greedy} on 5/6 instances (e.g., \algname{C101\_050}: $2557 \to 1542 \to 1496$; \algname{R101\_050}: $5031 \to 3793 \to 3318$). Conversely, \algname{greedy} finishes in under $0.25\,\text{s}$ but drops numerous tight-window targets (\algname{R101\_025}: mean $7.4/25$ unserved).
+
+From 1,000-iteration static convergence curves at $t=0$ (Figure~\ref{fig:convergence}), our selected budgets ($150/250/400/600$) lie within $\sim 1\%$ of the 1,000-iteration asymptote for $n \le 50$ and within $\sim 4\%$ for $n=200$, balancing solution quality against real-time responsiveness.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{convergence.png}
+\caption{Normalized ALNS static convergence trajectories at $t = 0$ on \algname{C101\_050}, \algname{R101\_050}, and \algname{RC101\_100}.}
+\label{fig:convergence}
+\end{figure}
+
+\section{Main Solomon Benchmark (1,200 Runs) and Two-Level Statistical Inference}
+
+\subsection{Five-Algorithm Comparison (Controlling for Replanning Frequency)}
+To eliminate any potential bias from more frequent periodic updates ($\Delta t = 100.0$), we include \algname{resolve\_periodic}---cold-starting ALNS from empty routes at the exact same trigger schedule as \algname{alns\_dynamic}---directly in the main 5-algorithm benchmark. Table~\ref{tab:solomon_main} and Figure~\ref{fig:boxplot} summarize the 240-run averages per algorithm under medium event intensity.
+
+\begin{table}[htbp]
+\centering
+\caption{Performance summary across five algorithms on the Solomon benchmark ($n=25$--$100$, 240 runs/algorithm).}
+\label{tab:solomon_main}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+Algorithm & Mean $J_{\text{ref}}$ & Std.\ Dev. & Best & Mean Dist. & Mean Risk & Mean Late & Mean Unserved & Mean \algname{ban\_dist} & Mean \algname{replans} & Mean \algname{reassign} & Plan Time (s) \\
+\midrule
+\algname{greedy} & 3980.65 & 2749.4 & 410.6 & 980.3 & 116.8 & 705.3 & 5.70 & 6.32 & 7.05 & 2.43 & 0.24 \\
+\algname{alns\_static} & 2947.22 & 2091.7 & 308.5 & 835.1 & 107.3 & 491.8 & 3.61 & 6.09 & 7.05 & 2.37 & 1.77 \\
+\algname{resolve} & 2472.28 & 1579.5 & 290.7 & 838.1 & 116.3 & 391.6 & 2.20 & 8.07 & 12.78 & 139.95 & 4.48 \\
+\algname{resolve\_periodic} & 2536.31 & 1586.9 & 290.7 & 863.4 & 124.5 & 396.7 & 2.18 & 9.50 & 18.40 & 172.55 & 15.44 \\
+\textbf{\algname{alns\_dynamic}} & \textbf{2201.00} & \textbf{1475.8} & \textbf{290.7} & \textbf{774.8} & \textbf{104.8} & \textbf{392.0} & \textbf{1.70} & \textbf{7.44} & \textbf{18.40} & \textbf{60.33} & \textbf{4.79} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Notably, although \algname{resolve\_periodic} shares the exact same $18.40$ replanning triggers as \algname{alns\_dynamic}, its mean $J_{\text{ref}}$ actually \textbf{worsens relative to \algname{resolve}} ($2536.31$ vs.\ $2472.28$), reassignments climb to $172.55$, and planning time triples ($15.44\,\text{s}$ vs.\ $4.79\,\text{s}$). Cold-restarting periodically disrupts intact route structures under a bounded iteration budget, whereas warm-starting preserves feasible structure to simultaneously deliver the lowest cost and $3.2\times$ faster runtime than \algname{resolve\_periodic}. Across problem scales, \algname{alns\_dynamic} progressively widens its lead: at $n=25$, $J_{\text{ref}}$ improves from $1746$ (\algname{greedy}) $\to$ $1466$ (\algname{alns\_static}) $\to$ $1412$ (\algname{resolve}) / $1438$ (\algname{resolve\_periodic}) $\to$ \textbf{1239}; at $n=50$, from $3174 \to 2353 \to 2079 / 2130 \to \mathbf{1856}$; and at $n=100$, from $7022 \to 5023 \to 3925 / 4040 \to \mathbf{3509}$. Across all 1,200 runs, mid-flight battery loss remained $n_{\text{lost}} = 0$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{boxplot_main.png}
+\caption{Reference cost $J_{\text{ref}}$ distributions across problem sizes on the Solomon benchmark.}
+\label{fig:boxplot}
+\end{figure}
+
+\subsection{Two-Level Statistical Testing (\texorpdfstring{$N=12$}{N=12} Independent Instances and \texorpdfstring{$N=240$}{N=240} Paired Runs)}
+To prevent \emph{pseudoreplication} from treating repeated random seeds on the same instance as independent observations, Table~\ref{tab:stats} reports non-parametric tests at both the \textbf{independent instance level ($N=12$)} following Dem\v{s}ar (2006)~\cite{demsar2006statistical} (averaging 20 seeds per instance) and the \textbf{paired run level ($N=240$)}:
+\begin{itemize}
+  \item \textbf{Instance Level ($N=12$):} The Friedman test yields $\chi^2 = 42.67$ ($p = 1.21 \times 10^{-8}$) with average ranks \textbf{\algname{alns\_dynamic} = 1.00}, \algname{resolve} = 2.33, \algname{resolve\_periodic} = 3.00, \algname{alns\_static} = 3.67, and \algname{greedy} = 5.00. \textbf{\algname{alns\_dynamic} ranks first on all $12/12$ instances} against every competitor ($p_{\text{Holm}} = 0.00195$, rank-biserial $r = 1.00$).
+  \item \textbf{Run-Pair Level ($N=240$):} Friedman gives $\chi^2 = 557.60$ ($p = 2.33 \times 10^{-119}$), with mean ranks \algname{alns\_dynamic} = 1.50 vs.\ 2.49 (\algname{resolve}), 2.81 (\algname{resolve\_periodic}), 3.46 (\algname{alns\_static}), and 4.73 (\algname{greedy}).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Holm-adjusted Wilcoxon signed-rank tests ($p_{\text{Holm}}$) and effect sizes at instance and run-pair levels.}
+\label{tab:stats}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Baseline vs.\ \algname{alns\_dynamic} & Rel.\ Gain (\%) & $p_{\text{Holm}}$ ($N=12$) & Wins ($N=12$) & $p_{\text{Holm}}$ ($N=240$) & Wins ($N=240$) & $A_{12}$ ($N=240$) & Cliff's $\delta$ ($N=240$) \\
+\midrule
+\algname{greedy} & \textbf{44.7\%} & $1.95 \times 10^{-3}$ & \textbf{12/12} & $8.24 \times 10^{-40}$ & 234/240 & 0.703 & $-0.405$ \\
+\algname{alns\_static} & \textbf{25.3\%} & $1.95 \times 10^{-3}$ & \textbf{12/12} & $2.98 \times 10^{-34}$ & 217/240 & 0.600 & $-0.200$ \\
+\algname{resolve} & \textbf{11.0\%} & $1.95 \times 10^{-3}$ & \textbf{12/12} & $6.92 \times 10^{-23}$ & 183/240 & 0.554 & $-0.108$ \\
+\algname{resolve\_periodic} & \textbf{13.2\%} & $1.95 \times 10^{-3}$ & \textbf{12/12} & $1.65 \times 10^{-27}$ & 195/240 & 0.569 & $-0.138$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Large-Scale Evaluation: Gehring--Homberger 200 Customers (75 Runs)}
+Results across all five algorithms on \algname{C1\_2\_1}, \algname{R1\_2\_1}, and \algname{RC1\_2\_1} ($n=200$, $B=450$, 5 seeds) are detailed in Table~\ref{tab:homberger}.
+
+\begin{table}[htbp]
+\centering
+\caption{Large-scale 200-customer Gehring--Homberger results (15 runs/algorithm).}
+\label{tab:homberger}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Algorithm & Mean $J_{\text{ref}}$ & Mean Dist. & Mean Risk & Mean Late & Mean Unserved & Mean \algname{ban\_dist} & Mean \algname{replans} & Plan Time (s) & Wall Time (s) \\
+\midrule
+\algname{greedy} & 10714.93 & 5647.65 & 233.99 & 3597.31 & 1.00 & 15.44 & 11.80 & 2.26 & 2.38 \\
+\algname{alns\_static} & 6913.23 & 4550.34 & 190.31 & 1391.36 & 0.07 & 12.16 & 11.80 & 25.84 & 25.98 \\
+\algname{resolve} & 6013.96 & 4337.13 & 211.20 & 600.84 & 0.07 & 20.02 & 16.53 & 63.54 & 63.67 \\
+\algname{resolve\_periodic} & 6383.90 & 4539.40 & 237.63 & 636.35 & 0.07 & 27.03 & 23.47 & 179.92 & 180.37 \\
+\textbf{\algname{alns\_dynamic}} & \textbf{5840.42} & \textbf{4220.27} & 214.87 & \textbf{525.79} & 0.07 & 18.69 & 23.47 & 67.70 & 67.84 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\algname{alns\_dynamic} achieves reductions of \textbf{45.5\%} over \algname{greedy} ($p_{\text{Holm}} = 2.44 \times 10^{-4}$, 15/15 wins) and \textbf{15.5\%} over \algname{alns\_static} ($p_{\text{Holm}} = 2.44 \times 10^{-4}$, 15/15 wins). Crucially, against \algname{resolve\_periodic} at an identical $23.47$ replans, \algname{alns\_dynamic} lowers cost by \textbf{8.51\%} ($p_{\text{Holm}} = 3.66 \times 10^{-4}$, winning \textbf{14/15} paired runs), cuts reassignments from $716.2$ to $375.2$, and executes \textbf{2.66$\times$ faster} ($67.84\,\text{s}$ vs.\ $180.37\,\text{s}$). Against event-driven \algname{resolve}, the 2.89\% gain (8/15 wins, $p_{\text{Holm}} = 0.208$) is not statistically significant at $N=15$.
+
+\section{Component Ablation Study (480 Runs)}
+Each architectural component was ablated across four Solomon instances ($n \le 50 \times 20$ seeds = 80 runs/variant; Table~\ref{tab:ablation}, Figure~\ref{fig:ablation}).
+
+\begin{table}[htbp]
+\centering
+\caption{Component ablation study on $n \le 50$ instances (80 runs/variant).}
+\label{tab:ablation}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Variant & Mean $J_{\text{ref}}$ & Std.\ Dev. & Mean Dist. & Mean Risk & Mean Late & Mean Unserved & $\Delta$ vs.\ Full \\
+\midrule
+\algname{dyn\_no\_riskrem} & 1561 & 683.7 & 515.2 & 70.75 & 271.7 & 1.40 & $-0.39\%$ \\
+\textbf{\algname{alns\_dynamic}} \emph{(full)} & \textbf{1567} & \textbf{722.4} & \textbf{503.6} & \textbf{70.25} & \textbf{258.0} & \textbf{1.51} & \textbf{0.00\%} \\
+\algname{dyn\_no\_riskprio} & 1570 & 709.0 & 507.8 & 71.32 & 259.3 & 1.49 & $+0.20\%$ \\
+\algname{dyn\_no\_warm} & 1734 & 731.4 & 553.8 & 80.58 & 263.6 & 1.71 & \textbf{+10.69\%} \\
+\algname{resolve\_periodic} & 1767 & 763.2 & 560.6 & 80.59 & 252.1 & 1.84 & \textbf{+12.78\%} \\
+\algname{dyn\_no\_rolling} & 1884 & 961.4 & 529.2 & 71.09 & 309.8 & 2.30 & \textbf{+20.28\%} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{ablation.png}
+\caption{Impact of component removals on mean reference cost $J_{\text{ref}}$.}
+\label{fig:ablation}
+\end{figure}
+
+Table~\ref{tab:ablation} confirms that \textbf{rolling-horizon updates ($+20.28\%$)} and \textbf{warm-starting ($+10.69\%$)} drive performance gains, whereas removing \algname{riskprio} ($+0.20\%$) or \algname{risk} removal ($-0.39\%$) produces negligible shifts within standard error. Once the route evaluator directly penalizes $w_r\rho$ and blocks $\mathrm{BAN}$ legs, general ALNS destroy/repair operators suffice to steer routes around hazards without specialized local risk heuristics.
+
+\section{Parameter Sensitivity Analysis}
+\begin{itemize}
+  \item \textbf{Moderate Scale ($n \le 50$, 576 runs, Figure~\ref{fig:sensitivity}):} The no-fly threshold $\theta_{\text{ban}}$ exhibits the strongest leverage: tightening from $0.9 \to 0.6$ raises $J_{\text{ref}}$ from $1378 \to 2279$ as dropped targets climb from $1.17 \to 3.25$. Risk weight $w_r$ displays a shallow U-curve with an optimum near $5.0$--$10.0$ ($1515$--$1524$), while $w_r = 20.0$ degrades $J_{\text{ref}}$ to $1917$ via excessive target omissions ($2.92$). Increasing event intensity (\algname{low} $\to$ \algname{med} $\to$ \algname{high}) monotonically raises $J_{\text{ref}}$ ($1322 \to 1515 \to 1563$), whereas $\Delta t \in [50, 400]$, $q_{\text{hi}} \in [0.1, 0.4]$, and iteration scaling remain stable ($<5\%$ variance).
+  \item \textbf{Large Scale ($n = 200$, 135 runs):} Relaxing $\theta_{\text{ban}}$ from $0.6 \to 0.9$ consistently reduces $J_{\text{ref}}$ from $6529 \to 5555$. However, increasing $w_r$ from $0 \to 20$ increases $J_{\text{ref}}$ monotonically ($5733 \to 6554$): risk exposure drops ($251 \to 170$) while cascading lateness surges ($368 \to 1054$) due to long detours breaking tight downstream time windows.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{sensitivity.png}
+\caption{Multi-parameter sensitivity of Dynamic ALNS at $n \le 50$.}
+\label{fig:sensitivity}
+\end{figure}
+
+\section{Fair Multi-Objective Comparison: Naive NSGA-III, ALNS Archive, and Memetic NSGA-III}
+To eliminate the asymmetry of comparing a naive permutation evolutionary solver against route-specialized ALNS, we benchmarked all three algorithms under an identical budget of \textbf{930 objective evaluations} ($\text{pop} = 30, \text{gens} = 30$) on the static 3-objective formulation $(\sum D_k,\; \sum \rho,\; \sum \theta_j + \tfrac{w_u}{w_\ell}|\mathcal{U}|)$ across 3 instances (\algname{R101\_025}, \algname{RC101\_025}, \algname{C101\_050}) $\times$ 10 seeds = 30 paired runs (Table~\ref{tab:mo}).
+
+\begin{table}[htbp]
+\centering
+\caption{Three-way static multi-objective comparison under equal budget (930 evaluations, 30 pairs).}
+\label{tab:mo}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Algorithm & Mean Hypervolume (HV) & Mean IGD & Mean Front Size & Mean Time (s) & HV Wins & Wilcoxon $p$ \\
+\midrule
+\algname{nsga3} (naive permutation) & $1.02 \times 10^8$ & 1739.52 & 26.2 & 1.24 & --- & --- \\
+\algname{alns\_archive} & $2.83 \times 10^8$ & 483.82 & \textbf{29.9} & \textbf{0.80} & 20/30 vs.\ \algname{nsga3} & $3.48 \times 10^{-3}$ \\
+\textbf{\algname{nsga3\_memetic}} \emph{(route-based)} & $\mathbf{3.23 \times 10^8}$ & \textbf{276.07} & 27.0 & 1.82 & \textbf{29/30 vs.\ \algname{alns\_archive}} / \textbf{22/30 vs.\ \algname{nsga3}} & $\mathbf{5.59 \times 10^{-9}}$ / $\mathbf{3.13 \times 10^{-4}}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:mo} clarifies the architectural trade-off: naive permutation \algname{nsga3} underperforms because greedy permutation decoding ignores VRPTW route structure. Once equipped with route crossover and weight-perturbed destroy/repair operators, \algname{nsga3\_memetic} outperforms \algname{alns\_archive} on \textbf{29/30 pairs} ($p = 5.59 \times 10^{-9}$) and nearly halves IGD ($276.07$ vs.\ $483.82$), because Das--Dennis niching actively preserves diverse trade-offs rather than sampling solely along a single-weight scalarization trajectory. Conversely, \algname{alns\_archive} runs \textbf{2.26$\times$ faster} ($0.80\,\text{s}$ vs.\ $1.82\,\text{s}$), justifying single-objective ALNS inside tight online rolling-horizon loops while recommending memetic NSGA-III for offline Pareto planning.
+
+\section{Independent Reproduction and Methodological Critique of Pu et al.\ (2026)}
+Because Pu et al.\ (2026)~\cite{pu2026dynamic} solve an open-route allocation problem without soft time windows or dynamic no-fly zones, we performed an \textbf{independent full-scale reproduction across all 9 task sizes} ($20$--$400$ tasks $\times$ 10 runs; Table~\ref{tab:pu_repro}, Figures~\ref{fig:pu_single}--\ref{fig:pu_dynamic}) to audit its claims objectively.
+
+\begin{table}[htbp]
+\centering
+\caption{Full-scale reproduction of Pu et al.\ (2026) at $n=400$ and overall trends across 9 task scales (20--400).}
+\label{tab:pu_repro}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrcrl@{}}
+\toprule
+Experiment (Total Runs) & Algorithm & $n=400$ Eq.\ (14) Cost (Paper / Repro.) & Rank ($n=400$) & $n=400$ Time (s) & Cross-Scale Summary (9 Scales) \\
+\midrule
+Table 4: Single-type (819) & \textbf{OUR (\algname{3D-SOM+Auction})} & 1736.7 / \textbf{1673.1} & \textbf{1} & 18.28 & Best on \textbf{6/9} scales; 24.6\% avg.\ gain vs.\ 9 baselines (paper: 33.9\%) \\
+Table 4: Single-type (819) & \textbf{KCA (\algname{K-means+Auction})} & 2159.7 / 1685.7 & 2 & 14.57 & Best on \textbf{3/9} scales; only $+0.5\%$ avg.\ behind OUR \\
+Table 4: Single-type (819) & \textbf{3D-SOM} & 1926.0 / 1722.6 & 3 & 2.90 & Within $+4.3\%$ avg.\ of OUR \\
+\midrule
+Table 5: Multi-type (909) & \textbf{KCA (\algname{K-means+Auction})} & 3882.6 / \textbf{2679.6} & \textbf{1} & 6.45 & \textbf{Best on all 9/9 scales} (\textbf{$-15.1\%$ avg.\ vs.\ OUR}) \\
+Table 5: Multi-type (909) & \textbf{OUR-a0 ($\alpha = 0$, control)} & --- / 2682.8 & \emph{(control)} & 9.55 & \textbf{$-14.8\%$} avg.\ cheaper than \algname{OUR ($\alpha=3$)} \\
+Table 5: Multi-type (909) & \textbf{DQN} & 5856.5 / 3242.6 & 2 & 16.60 & Outperforms OUR at $n=400$ under 3D-SOM load skew \\
+Table 5: Multi-type (909) & \textbf{OUR ($\alpha = 3$)} & 2805.4 / 3301.4 & 3 & 10.98 & 13.8\% avg.\ gain (paper: 32.9\%) due to 2/5 dead neurons \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\linewidth]{paper_repro/full/alloc_single.png}
+\caption{Single-type task allocation cost across 9 task scales (reproducing Pu et al.\ Table~4).}
+\label{fig:pu_single}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\linewidth]{paper_repro/full/alloc_multi.png}
+\caption{Multi-type task allocation cost across 9 task scales (reproducing Pu et al.\ Table~5, full suite).}
+\label{fig:pu_multi}
+\end{figure}
+
+Three empirical limitations emerged: (1) Under 3D-SOM with $\alpha = 3$, type-similarity terms dominated spatial proximity on 10/10 runs, collapsing allocations onto 3 neurons (leaving 2/5 UAVs idle) and causing \algname{OUR} to lose all \textbf{9/9 scales} in Figure~\ref{fig:pu_multi} against \algname{KCA} and the $\alpha=0$ control \algname{OUR-a0}; (2) Optimizing RBF-MKELM hyperparameters strictly on training RMSE caused severe overfitting ($\text{MSE} \approx 1.5 \times 10^7$), while holdout tuning yielded $\text{MSE} = 5.92$, no better than standard baselines ($\text{RF} = 3.94$, $\text{ELM} = 4.56$, $\text{RBF} = 5.05$); and (3) In dynamic execution (Figure~\ref{fig:pu_dynamic}), tight auction-based distance balancing caused \textbf{all 5 UAVs to hit the 20\% recharge threshold nearly simultaneously} at $t = 289$--$293$, creating an $\sim 80$-step service blackout.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{paper_repro/full/dynamic_frames.png}
+\caption{Reproduced Pu et al.\ (2026) Fig.~14 dynamic timeline showing synchronized battery depletion at $t = 289$--$293$.}
+\label{fig:pu_dynamic}
+\end{figure}
+
+\section{Case Study: Real Disaster Damage Masks from RescueNet}
+Mapping five RescueNet segmentation masks~\cite{rahnemoonfar2023rescuenet} onto $50\times 50$ risk grids with \algname{RC101\_050} (7 UAVs, 3 seeds) revealed one degenerate mask (\algname{10801}), where rubble surrounded the depot and rendered 42/50 targets unreachable across all solvers; it was excluded from aggregate means. Tables~\ref{tab:rescuenet_agg} and~\ref{tab:rescuenet_mask} present the 60 valid runs across the remaining four masks.
+
+\begin{table}[htbp]
+\centering
+\caption{Aggregate performance across four valid RescueNet masks (12 runs/algorithm).}
+\label{tab:rescuenet_agg}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Algorithm & Mean $J_{\text{ref}}$ & Mean Dist. & Mean Risk & Mean Late & Mean Unserved & Mean \algname{ban\_dist} & $n_{\text{lost}}$ \\
+\midrule
+\algname{greedy} & 8420.8 & 553.9 & 194.5 & 294.4 & 22.0 & 11.1 & 0.0 \\
+\algname{alns\_static} & 6547.9 & 720.7 & 268.8 & 333.1 & 13.8 & 15.0 & 0.0 \\
+\algname{resolve} & 5467.4 & 834.5 & 317.3 & 421.5 & 8.8 & 22.1 & 0.0 \\
+\textbf{\algname{resolve\_periodic}} & \textbf{5441.6} & 826.0 & 314.1 & 419.9 & \textbf{8.8} & 20.7 & \textbf{0.0} \\
+\algname{alns\_dynamic} & 5566.3 & 796.2 & 304.2 & 374.2 & 9.6 & 23.2 & 0.0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Mean $J_{\text{ref}}$ breakdown by valid RescueNet mask (3 seeds/mask).}
+\label{tab:rescuenet_mask}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+Mask & \algname{greedy} & \algname{alns\_static} & \algname{resolve} & \algname{resolve\_periodic} & \algname{alns\_dynamic} & Best Algorithm \\
+\midrule
+\algname{10807} & 7764.9 & 6893.2 & 6289.1 & 6234.2 & \textbf{6141.1} & \algname{alns\_dynamic} \\
+\algname{10917} & 7426.6 & 6262.9 & 5281.4 & \textbf{5217.6} & 5265.7 & \algname{resolve\_periodic} (\algname{alns\_dynamic} beats \algname{resolve}) \\
+\algname{11358} & 10655.4 & 7707.6 & 5771.4 & \textbf{5763.9} & 6479.8 & \algname{resolve\_periodic} \\
+\algname{14898} & 7836.2 & 5327.8 & 4527.7 & 4550.5 & \textbf{4378.5} & \algname{alns\_dynamic} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The per-mask breakdown (Table~\ref{tab:rescuenet_mask}) exposes an instructive regime boundary: \algname{alns\_dynamic} outperforms event-driven \algname{resolve} on \textbf{3/4 valid masks} (\algname{10807}, \algname{10917}, \algname{14898}) and ranks first overall on \algname{10807} and \algname{14898}. On mask \algname{11358}, however, dense static flooding/rubble fragments the terrain so severely that initial route topologies rapidly become stale; warm-start structural inertia then traps search in a suboptimal basin ($6479.8$ vs.\ $5771.4$), pulling the 4-mask average slightly above \algname{resolve}.
+
+Figure~\ref{fig:case_study} illustrates mask \algname{10917} ($\text{seed}=1$) around the \algname{risk\_change} event at $t = 62.04$. As a new hotspot at $(58,\, 78)$ expands the northeastern no-fly boundary, \algname{alns\_dynamic} retains feasible western loops while redirecting the cyan UAV southward, serving \textbf{42/50 targets} ($\text{unserved} = 8$, $J = 5490.93$) versus $40/50$ for \algname{alns\_static} ($J = 6252.63$). Importantly, \algname{alns\_dynamic}'s \algname{ban\_dist} ($24.44$) is \textbf{substantially lower than both \algname{resolve} ($42.95$) and \algname{resolve\_periodic} ($35.24$)} at 41 served targets ($J = 5462.71$ and $5372.26$), and exceeds \algname{alns\_static} ($13.40$) only because static planning abandons two perimeter targets near the shifting corridor.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{case_study.png}
+\caption{UAV routes before and after hazard expansion on RescueNet mask \algname{10917} ($\text{seed}=1$).}
+\label{fig:case_study}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+% CHAPTER 5
+% ------------------------------------------------------------------------------
+\chapter{Discussion, Technical Challenges, and Threats to Validity}\label{chap:discussion}
+
+\section{Scientific Significance and Negative Findings}
+Across more than 2,400 controlled dVRPTW simulations and 1,728 full-scale task-allocation runs, Warm-Start Rolling-Horizon ALNS establishes consistent, statistically verified gains while uncovering four notable scientific findings:
+\begin{enumerate}
+  \item \textbf{Eliminating Replanning-Frequency Confounding:} Controlling directly for identical replanning schedules via \algname{resolve\_periodic} proves that increasing trigger frequency \emph{without} warm-start hurts performance by \textbf{13.2\%} on Solomon and \textbf{8.51\%} at 200 customers (losing 14/15 runs) while consuming $2.7$--$3.2\times$ more compute. The synergy of causal belief updates and feasible-tail reuse---not higher trigger counts---drives performance.
+  \item \textbf{Neutrality of Risk-Specific ALNS Heuristics:} Ablating \algname{riskprio} ($+0.20\%$) or \algname{risk} removal ($-0.39\%$) produces negligible change compared to removing rolling-horizon updates ($+20.28\%$) or warm-start ($+10.69\%$). Once exact route evaluation embeds exposure penalties $w_r\rho$ and hard $\mathrm{BAN}$ leg rejection, domain-general destroy/repair operators suffice without specialized local risk heuristics that can narrow search diversity.
+  \item \textbf{Risk--Lateness Domino Trade-off at High Density ($n=200$):} Raising $w_r$ from $0 \to 20$ on 200-customer Homberger routes reduces risk exposure ($251 \to 170$) but triggers a nearly three-fold surge in cascading lateness ($368 \to 1054$), driving total $J_{\text{ref}}$ monotonically worse ($5733 \to 6554$).
+  \item \textbf{Methodological Fragilities in Pu et al.\ (2026) and Warm-Start Inertia:} Full-scale reproduction exposed 3D-SOM neuron death under $\alpha = 3$ (causing \algname{OUR} to lose all 9/9 multi-type scales to \algname{KCA}), training-set hyperparameter leakage in RBF-MKELM, and fleet-wide synchronized battery depletion ($t=289$--$293$). Meanwhile, severely fragmented static hazard maps (\algname{RescueNet 11358}) penalize warm-start structural inertia relative to fresh cold restarts.
+\end{enumerate}
+
+\section{Problem--Cause--Solution Summary}
+Table~\ref{tab:problems_solutions_en} summarizes the four major methodological and engineering bottlenecks resolved during this project.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of technical challenges, root causes, and verified solutions.}
+  \label{tab:problems_solutions_en}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{4.7cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Challenge} & \textbf{Root Cause} & \textbf{Solution \& Verified Impact} \\
+    \midrule
+    Potential replan-frequency confounding ($\Delta t=100$). & \algname{alns\_dynamic} replanned 18.40 times vs.\ 12.78 for event-only \algname{resolve}. & Added schedule-matched \algname{resolve\_periodic} $\Rightarrow$ \algname{alns\_dynamic} wins by \textbf{13.2\%} ($p_{\text{Holm}}=0.00195$) and runs \textbf{3.2$\times$} faster. \\
+    Pseudoreplication at seed level. & Treating 240 runs ($12 \times 20$ seeds) as independent inflates test significance. & Applied Dem\v{s}ar instance-level testing ($N=12$): $\chi^2=42.67$, rank \textbf{1.00} on \textbf{12/12} instances ($p_{\text{Holm}}=0.00195$). \\
+    Strawman MO comparison with permutation NSGA-III. & Permutation decoding lacked VRPTW route structure ($HV=1.02\times 10^8$). & Built route-based \algname{nsga3\_memetic} (930 evals) $\Rightarrow$ $HV=\mathbf{3.23\times 10^8}$, beats \algname{alns\_archive} on \textbf{29/30} pairs. \\
+    Hyperparameter leakage \& dead neurons in Pu et al.\ (2026). & Training RMSE tuning overfit RBF-MKELM; 3D-SOM $\alpha=3$ idled 2/5 UAVs. & Applied holdout evaluation ($\text{MSE}=5.92$) and added \algname{OUR-a0} ($\alpha=0$) control across 909 multi-type runs. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Threats to Validity}
+\begin{itemize}
+  \item \textbf{Internal Validity:} ALNS budgets prioritize online latency ($\sim 1$--$4\%$ below 1,000-iteration asymptotes). Multi-objective benchmarking with \algname{nsga3\_memetic} remains restricted to static snapshots rather than full closed-loop dynamic execution.
+  \item \textbf{External Validity:} Dynamic episodes assume constant speed, single-flight battery limits without mid-mission recharging, and no 3D collision avoidance. RescueNet class-to-risk weights represent engineering approximations mapped onto $100\times 100$ grids (excluding depot-blocked mask \algname{10801}), and $n=200$ tests cover three type-1 instances across five seeds.
+  \item \textbf{Construct Validity (SOTA Reproduction):} Because original MATLAB source code for~\cite{pu2026dynamic} is unavailable, ambiguous parameters ($\alpha$ normalization, pulse periods, battery scale) were explicitly documented and dynamic arrivals independently synthesized, restricting comparison to relative trends rather than exact raw costs.
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+% CHAPTER 6
+% ------------------------------------------------------------------------------
+\chapter{Conclusion and Future Work}\label{chap:conclusion}
+
+This report presented a truth--belief mathematical formulation, \textbf{Warm-Start Rolling-Horizon ALNS}, and a route-based memetic NSGA-III benchmark for risk-aware dynamic multi-UAV routing with time windows. Across 1,200 Solomon runs, 75 Gehring--Homberger runs, 480 ablation runs, 711 sensitivity runs, 90 multi-objective runs, 75 RescueNet runs, and 1,728 full-scale SOTA reproduction runs, three conclusions hold:
+\begin{enumerate}
+  \item Warm-start rolling-horizon ALNS significantly outperforms greedy, static, cold event-driven, and schedule-matched periodic cold re-solving across all 12 Solomon instances ($p_{\text{Holm}} = 0.00195$, 11.0\%--44.7\% cost reductions, 56.9\% fewer reassignments) and defeats schedule-matched \algname{resolve\_periodic} by 8.51\% at 200 customers while running $2.66\times$ faster.
+  \item Rolling-horizon updates ($+20.28\%$) and warm-starting ($+10.69\%$) account for the primary gains, whereas exact cost-and-ban evaluation eliminates the need for risk-specialized destroy/repair heuristics.
+  \item Equipping NSGA-III with route crossover and weight-guided destroy/repair (\algname{nsga3\_memetic}) outperforms single-weight ALNS archiving on 29/30 multi-objective cases, clarifying the division between rapid scalarized online replanning and diverse offline Pareto search.
+\end{enumerate}
+
+\noindent\textbf{Future Work:} (i) Integrate an \textbf{adaptive warm-start reset} threshold triggered by severe static corridor blockages (like \algname{RescueNet 11358}); (ii) incorporate staggered recharge scheduling to prevent synchronized fleet depletion; and (iii) extend validation to human-detection disaster datasets such as C2A~\cite{nihal2024c2a} and multi-depot recharging missions.
+
+% ------------------------------------------------------------------------------
+% REFERENCES
+% ------------------------------------------------------------------------------
+\clearpage
+\addcontentsline{toc}{chapter}{References}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+% ------------------------------------------------------------------------------
+% APPENDIX
+% ------------------------------------------------------------------------------
+\appendix
+\chapter{Git Branches and Reproducibility Commands}\label{app:git}
+
+The repository spans four branches across two parallel histories summarized in Table~\ref{tab:git_branches_en}; \algname{longpreliminary} holds the consolidated final solvers, statistical audits, tests, and bilingual reports.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of Git branches across the project repository.}
+  \label{tab:git_branches_en}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.1cm} c >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Branch} & \textbf{HEAD Commit} & \textbf{Author} & \textbf{Scope} \\
+    \midrule
+    \algname{main} & \algname{3b0a763} & Tran Duc Thai & Initial \algname{solomon\_dynamic/} XML snapshot skeleton and greedy baseline. \\
+    \algname{origin/develop} & \algname{1a6971a} & Dang Nguyen Duc Huy & Branched from \algname{main}; adds random-key GA prototype (\algname{ga\_optimizer.py}, \algname{test\_ga.py}). \\
+    \algname{uav-risk} & \algname{1b2652a} & Tran Duc Thai & Core \algname{src/} Truth--Belief dVRPTW architecture, Rolling-Horizon ALNS, and \algname{paper\_repro/}. \\
+    \algname{longpreliminary} & \algname{2246894} & Nguyen Thanh Long & Consolidated release: \algname{resolve\_periodic}, \algname{nsga3\_memetic}, Dem\v{s}ar 2-level stats, full 909-run \algname{alloc\_multi}, RescueNet case study, 33 tests, and bilingual reports/slides. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{verbatim}
+# 1. Run full unit and regression test suite (33 tests)
+python -m pytest tests -v
+
+# 2. Verify dataset completeness & audit report numbers (36/36 OK)
+python check_completeness.py
+python verify_numbers.py
+
+# 3. Reproduce statistical inference & figures
+python stats_tests.py
+python make_report.py
+\end{verbatim}
+
+\end{document}

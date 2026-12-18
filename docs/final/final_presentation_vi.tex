@@ -1,0 +1,683 @@
+% !TEX program = xelatex
+% Slide thuyết trình Đồ án IT4906 -- Tính toán tiến hóa (HUST / SOICT, tỷ lệ 16:9)
+
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+\else
+  \usepackage{fontspec}
+  \defaultfontfeatures{Ligatures=TeX}
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}}{%
+      \setsansfont{DejaVu Sans}%
+    }%
+  }
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+    \IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{%
+      \setmainfont{DejaVu Serif}%
+    }%
+  }
+  \IfFontExistsTF{Consolas}{\setmonofont{Consolas}}{%
+    \setmonofont{DejaVu Sans Mono}%
+  }
+  \usepackage[vietnamese]{babel}
+\fi
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\graphicspath{{../../figures/}{./}{./res/}}
+
+\usetheme{hust}
+
+\colorlet{SteelBlue}{hustred}
+\colorlet{BannerBg}{hustred0}
+\colorlet{SubtleGray}{hustblack5}
+\colorlet{SoftBorder}{hustred2}
+\definecolor{TealPos}{HTML}{0F766E}
+\definecolor{BrownNeg}{HTML}{9A3412}
+\colorlet{TextDark}{hustblack}
+
+\setbeamercolor{normal text}{fg=hustblack}
+\setbeamercolor{subtitle}{fg=hustblack8}
+\setbeamercolor{author}{fg=hustblack}
+\setbeamercolor{date}{fg=hustblack6}
+
+\setbeamerfont{frametitle}{size=\normalsize,series=\bfseries}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamerfont{subtitle}{size=\small,series=\normalfont}
+\setbeamerfont{author}{size=\small,series=\normalfont}
+\setbeamerfont{date}{size=\footnotesize,series=\normalfont}
+
+\setbeamersize{text margin left=0.68cm, text margin right=0.68cm}
+\setlength{\leftmargini}{1.2em}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.12}
+
+\makeatletter
+\define@key{beamerframe}{DemoSlide}[true]{%
+  \setbeamertemplate{background canvas}{\pgfuseimage{thankframebg}}%
+  \setbeamertemplate{headline}{}%
+  \setbeamertemplate{footline}{\hfill\scriptsize\color{SubtleGray}\insertframenumber/\inserttotalframenumber\hspace*{4mm}\vspace*{2.5mm}}%
+}
+\makeatother
+
+\newlength{\husttitleh}
+\setbeamertemplate{title page}{%
+  \nointerlineskip
+  \setlength{\husttitleh}{\paperheight - 0.14\paperheight}%
+  \parbox[t][\husttitleh]{\textwidth}{%
+    {\pgfuseimage{logo}\hspace{2.25ex}\pgfuseimage{school-logo}\par}%
+    \vfill
+    {\raggedright\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}%
+    \smallskip
+    \ifx\insertsubtitle\empty\else
+      {\raggedright\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}%
+    \fi
+    \vfill
+    {\raggedright\usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor\par}%
+    \smallskip
+    {\raggedright\usebeamerfont{date}\usebeamercolor[fg]{date}\insertdate\par}%
+    \vfill
+    {\fontsize{2.1ex}{2.3ex}\selectfont\bfseries\color{hustred2}\MakeUppercase{ONE LOVE. ONE FUTURE}\par}%
+  }%
+}
+
+\newcommand{\ideabox}[1]{%
+  \noindent\colorbox{BannerBg}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{\footnotesize\color{TextDark}\textbf{\color{SteelBlue}Ý tưởng:} #1}%
+  }\par\vspace{0.25em}%
+}
+
+\newcommand{\pill}[1]{%
+  \colorbox{BannerBg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\centering\footnotesize\color{SteelBlue}\textbf{#1}}}%
+}
+
+\DeclareRobustCommand{\algname}[1]{\texttt{#1}}
+\pdfstringdefDisableCommands{\def\algname#1{#1}}
+
+\title{Định tuyến Đa UAV Động\\Nhận thức Rủi ro}
+\subtitle{Rolling-Horizon ALNS Khởi động ấm, Tách Truth--Belief \& NSGA-III Memetic\\[0.2em]{\scriptsize Đồ án IT4906 -- Tính toán tiến hóa (Mã lớp: 172910) $\cdot$ SOICT -- ĐHBK Hà Nội}}
+\author{Trần Đức Thái -- 20225214 (Nhóm trưởng) \quad$\cdot$\quad Nguyễn Thành Long -- 20235142\\Đặng Nguyễn Đức Huy -- 202416225 \quad$\cdot$\quad Nguyễn Hoàng Phúc -- 20225067}
+\date{GVHD: TS.\ Đỗ Tuấn Anh \quad|\quad Hà Nội, Tháng 12 năm 2026}
+
+\begin{document}
+
+% Slide 1
+\begin{frame}[noframenumbering,Title]
+  \maketitle
+\end{frame}
+
+\section{Giới thiệu \& Bài toán}
+
+% Slide 2
+\begin{frame}{Phân công công việc \& Hệ thống nhánh Git}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X c}
+    \toprule
+    \textbf{Thành viên (MSSV)} & \textbf{Nhánh Git} & \textbf{Đóng góp xác minh từ lịch sử Git} & \textbf{Tỷ lệ} \\
+    \midrule
+    \textbf{Trần Đức Thái} (\texttt{20225214}) \textit{(Nhóm trưởng)} & \algname{main}, \algname{uav-risk} & Khởi tạo \algname{solomon\_dynamic/}; xây kiến trúc lõi \algname{src/} (Truth--Belief dVRPTW, RiskMap, Rolling-Horizon ALNS, NSGA-III cơ sở) \& \algname{paper\_repro/}. & \textbf{\color{SteelBlue}30\%} \\[0.28em]
+    \textbf{Nguyễn Thành Long} (\texttt{20235142}) & \algname{longpreliminary} & Sửa lỗi \& làm sạch repo; \algname{resolve\_periodic}, \algname{nsga3\_memetic}, 33 test; Dem\v{s}ar 2 cấp; full \algname{alloc\_multi} (909 lượt); RescueNet, đồ thị, báo cáo. & \textbf{\color{SteelBlue}30\%} \\[0.28em]
+    \textbf{Đặng Nguyễn Đức Huy} (\texttt{202416225}) & \algname{origin/develop} & Nguyên mẫu Thuật toán Di truyền (\algname{ga\_optimizer.py}, \algname{test\_ga.py}); thử nghiệm tiến hóa đơn mục tiêu \& biên tập slide. & \textbf{\color{SteelBlue}20\%} \\[0.28em]
+    \textbf{Nguyễn Hoàng Phúc} (\texttt{20225067}) & Tài liệu \& Q\&A & Khảo sát tổng quan (29 tài liệu), bảng so sánh định tính, rà soát báo cáo \& chuẩn bị kịch bản Q\&A. & \textbf{\color{SteelBlue}20\%} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{0.35em}
+  \ideabox{Nhánh hoàn thiện cuối \algname{longpreliminary} (8 commit kế thừa \algname{uav-risk}) tổng hợp đầy đủ 5 bộ thí nghiệm, 33/33 test và 36/36 hạng mục số liệu khớp 100\%.}
+\end{frame}
+
+% Slide 3
+\begin{frame}{Bối cảnh cứu hộ thiên tai \& Bốn câu hỏi nghiên cứu}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \setlength\itemsep{0.25em}
+        \item \textbf{4 nguồn bất định đồng thời trong dVRPTW thiên tai:}
+        \begin{enumerate}\scriptsize
+          \item Mục tiêu phát sinh trực tuyến ($r_i > 0$).
+          \item Độ khẩn cấp và cửa sổ thời gian thay đổi đột xuất.
+          \item Suy giảm năng lượng pin bất thường (gió giật, mang tải).
+          \item Tâm nguy hiểm di chuyển sinh rủi ro tích lũy \& vùng cấm bay động.
+        \end{enumerate}
+        \item \textbf{4 câu hỏi nghiên cứu (RQ1--RQ4):}
+        \begin{itemize}\scriptsize
+          \item \textbf{RQ1:} Lợi thế có phải do tái lập dày ($\Delta t=100$) hay do \emph{warm-start}?
+          \item \textbf{RQ2:} Rolling-horizon, warm-start hay heuristic rủi ro tạo hiệu năng?
+          \item \textbf{RQ3:} NSGA-III memetic hướng tuyến đánh đổi thế nào với ALNS?
+          \item \textbf{RQ4:} Giới hạn biên trên RescueNet và tái lập Pu et al.\ (2026)?
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \vspace{0.15em}
+      \pill{1.200 lượt Solomon (12 $\times$ 20 seeds)}\\[0.35em]
+      \pill{75 + 135 lượt Homberger (n = 200)}\\[0.35em]
+      \pill{480 lượt Ablation + 576 Độ nhạy}\\[0.35em]
+      \pill{90 lượt MO + 75 lượt RescueNet}\\[0.35em]
+      \pill{1.728 lượt tái lập Pu et al.\ (2026)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 4
+\begin{frame}{Khoảng trống nghiên cứu \& So sánh định tính}
+  \ideabox{Các baseline giải lại từ đầu phá vỡ cấu trúc tuyến ổn định, còn công trình gần đây (Pu et al.\ 2026) bỏ qua cửa sổ thời gian, vùng cấm bay động và chưa mở mã nguồn.}
+  \scriptsize
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    \textbf{Công trình} & \textbf{Sự kiện động} & \textbf{Risk Map} & \textbf{Tách Truth--Belief} & \textbf{Cửa sổ TG} & \textbf{Pin \& Vùng cấm} & \textbf{Loại bỏ \& Thống kê} \\
+    \midrule
+    Solomon (1987) & --- & --- & --- & Cứng & --- & Bộ chuẩn C/R/RC \\
+    Wang et al.\ (2022) & Chu kỳ & Ưu tiên động & --- & Đa giai đoạn & Giới hạn hành trình & Thực nghiệm địa chất \\
+    Borges et al.\ (2024) & --- & Có & --- & --- & Pin + rủi ro & Kịch bản cứu trợ \\
+    Pu et al.\ (2026) & Theo dự báo & --- & --- & --- & Pin động (không cấm) & Không loại bỏ, đóng mã \\
+    \textbf{Đề xuất (Nhóm)} & \textbf{4 loại sự kiện} & \textbf{Noisy-OR} & \textbf{Nhân quả rõ ràng} & \textbf{Mềm (phạt trễ)} & \textbf{Pin cứng + Vùng cấm động} & \textbf{480 Ablation + Dem\v{s}ar} \\
+    \bottomrule
+  \end{tabular}}
+\end{frame}
+
+\section{Mô hình \& Thuật toán đề xuất}
+
+% Slide 5
+\begin{frame}{Mô hình dVRPTW: Phân tách Truth và Belief}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      \footnotesize
+      \textbf{\color{SteelBlue}Trường rủi ro Noisy-OR trên lưới $2{,}0\times 2{,}0$:}\\[0.2em]
+      \[
+        r_h(x, t) = a_h(t)\exp\!\left(-\frac{\lVert x - c_h(t)\rVert_2^2}{2\sigma_h^2}\right)
+      \]
+      \[
+        R(x, t) = 1 - \big(1 - R_{\text{static}}(x)\big)\prod_{h \in \mathcal{H}(t)}\big(1 - r_h(x, t)\big)
+      \]
+      \scriptsize
+      \begin{itemize}
+        \item Tích phân phơi nhiễm $\rho(u, w, t_0)$ dọc chặng bay qua $S=6$ điểm mẫu đều.
+        \item Lượng tử hóa theo thùng $d_B=20$: dựng bảng $X_{b,u,w}$ và mặt nạ cấm $\mathrm{BAN}_{b,u,w}$ ($\hat{R}_\tau > \theta_{\text{ban}}$, ngoài $r_{\text{safe}}=8{,}0$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \vspace{0.15em}
+      \colorbox{BannerBg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+        \footnotesize\textbf{\color{SteelBlue}Trường Thực tế (\emph{Truth} -- $R(x,t)$)}\\[0.2em]
+        \scriptsize Quỹ đạo thật từng đoạn của mọi tâm nguy hiểm (kể cả tâm mới \& đổi hướng đột xuất). Chỉ dùng đẩy UAV bay thật và chấm điểm $J_{\text{ref}}$.
+      }}\\[0.55em]
+      \colorbox{BannerBg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+        \footnotesize\textbf{\color{TealPos}Trường Niềm tin (\emph{Belief} -- $\hat{R}_\tau(x,t)$)}\\[0.2em]
+        \scriptsize Bộ điều phối tại mốc $\tau$ chỉ quan sát tâm đang hoạt động và ngoại suy tuyến tính vận tốc tức thời---không biết trước tương lai.
+      }}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 6
+\begin{frame}{Hàm mục tiêu \texorpdfstring{$J(\pi)$}{J(pi)}, Chỉ số \texorpdfstring{$J_{\text{ref}}$}{Jref} và Năm ràng buộc cứng}
+  \footnotesize
+  \[
+    \min_{\pi}\; J(\pi) = w_d \sum_{k=1}^{K} D_k + w_r \sum_{k=1}^{K} \sum_{(u,w)\in\pi_k} \rho(u,w,t_{\text{dep}}) + w_\ell \sum_{k=1}^{K} \sum_{j\in\pi_k} \theta_j + w_u |\mathcal{U}|
+  \]
+  \vspace{-0.2em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{SteelBlue}5 Ràng buộc cứng (từng tuyến phần dư $\pi_k$):}
+      \begin{enumerate}\scriptsize
+        \item[(C1)] Tổng cự ly kể cả về depot $D_k \le B_k$.
+        \item[(C2)] Tổng tải trọng $\sum_{i\in\pi_k} q_i \le Q_k$.
+        \item[(C3)] Không chứa chặng cấm bay $\mathrm{BAN}_{b,u,w} = 0$.
+        \item[(C4)] Thời điểm về depot $t_k^{\text{ret}} \le H$.
+        \item[(C5)] Mỗi mục tiêu phục vụ tối đa 1 lần.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \textbf{\color{TealPos}Đánh giá thực thi công bằng ($J_{\text{ref}}$):}\\[0.25em]
+      \scriptsize Trọng số chuẩn cố định $(1{,}0;\; 5{,}0;\; 1{,}0;\; 300{,}0)$ chấm trên quỹ đạo thực \emph{truth}:
+      \[
+        J_{\text{ref}} = \sum D_k^{\text{real}} + 5{,}0\sum\rho^{\text{real}} + \sum\theta_j^{\text{real}} + 300{,}0|\mathcal{U}^{\text{real}}|
+      \]
+      \scriptsize Kèm theo: \algname{ban\_dist}, $n_{\text{lost}}$, \algname{replans}, \algname{reassign} và tầng phản xạ an toàn pin đồng nhất.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 7
+\begin{frame}{Kiến trúc Rolling-Horizon ALNS Khởi động ấm}
+  \begin{center}
+  \begin{tikzpicture}[
+    node distance=0.45cm and 0.55cm,
+    box/.style={rectangle, rounded corners=3pt, draw=hustred, fill=hustred0, thick, text width=3.6cm, align=center, minimum height=0.85cm, font=\scriptsize},
+    accent/.style={rectangle, rounded corners=3pt, draw=TealPos, fill=white, thick, text width=3.6cm, align=center, minimum height=0.85cm, font=\scriptsize},
+    arr/.style={-{Stealth[length=2mm]}, thick, hustred}
+  ]
+    \node[box] (t) {\textbf{1. Lịch kích hoạt lai}\\Sự kiện + batch ($\Delta_{\text{gap}}=40$) + $\Delta t=100$};
+    \node[box, right=of t] (s) {\textbf{2. Đẩy bay thật Truth}\\Khóa điểm đã/đang bay tại $\tau$};
+    \node[accent, right=of s] (b) {\textbf{3. Belief Snapshot}\\Ngoại suy $\hat{R}_\tau$, dựng $X$ \& $\mathrm{BAN}$};
+    \node[accent, below=of b] (w) {\textbf{4. Warm-Start \& Cắt đuôi}\\Giữ tuyến khả thi, cắt chặng lỗi};
+    \node[box, left=of w] (a) {\textbf{5. Tối ưu ALNS Động}\\Roulette + SA ($150$--$600$ vòng)};
+    \node[box, left=of a] (p) {\textbf{6. Phát lộ trình mới}\\Ghi \algname{reassign}, lặp tới $T_{\text{end}}$};
+    \draw[arr] (t)--(s); \draw[arr] (s)--(b); \draw[arr] (b)--(w);
+    \draw[arr] (w)--(a); \draw[arr] (a)--(p); \draw[arr] (p)--(t);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-0.1em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \scriptsize\textbf{\color{SteelBlue}Khác biệt với \algname{resolve\_periodic}:} Chia sẻ \textbf{đúng 100\% lịch kích hoạt} ($18{,}40$ lần trên Solomon; $23{,}47$ lần trên $n=200$), nhưng \algname{resolve\_periodic} xóa trắng giải lại từ đầu.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \scriptsize\textbf{\color{TealPos}Tái sử dụng tuyến (Warm-Start):} Giữ lại khung tuyến tốt từ kỷ nguyên trước, chỉ gỡ/cắt đuôi các chặng vi phạm (C1)--(C5) và dùng \algname{regret2} tái chèn vào chỗ trống.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 8
+\begin{frame}{Toán tử ALNS, Cơ chế thích nghi \& Độ phức tạp}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \footnotesize
+      \textbf{\color{SteelBlue}4 Toán tử Phá hủy (Destroy):}
+      \begin{itemize}\scriptsize
+        \item \algname{random}: gỡ ngẫu nhiên $q \in [q_{\text{lo}}, q_{\text{hi}}]|\text{assigned}|$.
+        \item \algname{worst}: gỡ theo chi phí biên tiết kiệm ($p=3$).
+        \item \algname{related}: Shaw removal theo tọa độ, cửa sổ TG và tải.
+        \item \algname{risk}: ưu tiên gỡ điểm rủi ro cao \& xu hướng tăng 3 thùng tới.
+      \end{itemize}
+      \textbf{\color{SteelBlue}3 Toán tử Tái thiết (Repair, $\mathcal{O}(L)$ surrogate + xác thực):}
+      \begin{itemize}\scriptsize
+        \item \algname{greedy} (chi phí chèn $< w_u$), \algname{regret2} (hối tiếc bậc 2), \algname{riskprio}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \footnotesize
+      \textbf{\color{TealPos}Thích nghi \& Độ phức tạp:}\\[0.2em]
+      \begin{itemize}\scriptsize
+        \item Bánh xe roulette cập nhật mỗi 50 vòng ($\rho=0{,}1$, $\sigma=(33,9,3)$).
+        \item Simulated Annealing: $T_0 \to 0{,}002\,T_0$.
+        \item Bài toán gốc \textbf{NP-khó mạnh} (chứa VRPTW kinh điển).
+        \item Bảng phơi nhiễm: $\mathcal{O}((n+K)^2 S)$.
+        \item Mỗi lần tái lập: $\mathcal{O}(N_{\text{iter}}\cdot q \cdot n)$ (hoặc $q^2 n$ với \algname{regret2}).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 9
+\begin{frame}{Mở rộng Tiến hóa Đa mục tiêu: NSGA-III Memetic Hướng tuyến}
+  \ideabox{Loại bỏ so sánh khập khiễng bằng cách trang bị lai ghép tuyến \& ALNS dưới trọng số Dirichlet cho NSGA-III trên cùng ngân sách 930 lượt đánh giá.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \footnotesize\textbf{\color{SteelBlue}3 biến thể đối đầu trên 3 mục tiêu tĩnh:}
+      \[
+        \Big(\sum D_k,\;\; \sum \rho,\;\; \sum \theta_j + \tfrac{w_u}{w_\ell}|\mathcal{U}|\Big)
+      \]
+      \begin{enumerate}\scriptsize
+        \item \algname{nsga3}: mã hóa hoán vị + giải mã tham lam.
+        \item \algname{alns\_archive}: đơn trọng số lưu tập không trội.
+        \item \algname{nsga3\_memetic}: lai bảo toàn 50\% tuyến cha/mẹ + đột biến ALNS theo vector $(w_d,w_r,w_\ell) \sim \text{Dirichlet}$ + Das--Dennis niching.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \footnotesize\textbf{\color{TealPos}So sánh thiết kế (Pop=30, Gens=30):}\\[0.25em]
+      \scriptsize
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        \textbf{Thuật toán} & \textbf{Cấu trúc tuyến} & \textbf{Phủ Pareto} \\
+        \midrule
+        \algname{nsga3} (thuần) & Yếu (hoán vị) & Das--Dennis \\
+        \algname{alns\_archive} & Tốt (lân cận) & Bám 1 hướng \\
+        \algname{nsga3\_memetic} & \textbf{Tốt (lai+ALNS)} & \textbf{Phủ toàn mặt} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Kết quả Thực nghiệm}
+
+% Slide 10
+\begin{frame}{Thiết lập Thí nghiệm \& Đường hội tụ ALNS tại \texorpdfstring{$t=0$}{t=0}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \setlength\itemsep{0.25em}
+        \item \textbf{Phần cứng:} Intel Core i7-12700H (20 luồng), 16\,GB RAM, Python 3.14.3.
+        \item \textbf{Tham số chuẩn:} $B=300$ (Solomon) / $450$ (Homberger), $\theta_{\text{ban}}=0{,}8$, $\Delta_{\text{gap}}=40$, $\Delta t=100$, tỷ lệ động $0{,}3$.
+        \item \textbf{Hiệu chỉnh ngân sách vòng lặp:} $150/250/400/600$ vòng ($n=25/50/100/200$), sai lệch chỉ $\sim 1$--$4\%$ so với 1.000 vòng.
+        \item \textbf{Toàn vẹn:} 0 thiếu, 0 trùng, 0 NaN; \algname{verify\_numbers.py} khớp \textbf{36/36 OK}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{convergence.png}\\
+      {\scriptsize\color{SubtleGray}Hình 1: Đường hội tụ ALNS tại $t=0$ trên C101\_050, R101\_050 và RC101\_100.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 11
+\begin{frame}{Kết quả chính Solomon (1.200 lượt chạy, 240 lượt/thuật toán)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lrrrrrr@{}}
+        \toprule
+        \textbf{Thuật toán} & $J_{\text{ref}}$ & Dist. & Risk & Unserv. & \algname{reassign} & Time (s) \\
+        \midrule
+        \algname{greedy} & 3980,65 & 980,3 & 116,8 & 5,70 & 2,43 & 0,24 \\
+        \algname{alns\_static} & 2947,22 & 835,1 & 107,3 & 3,61 & 2,37 & 1,77 \\
+        \algname{resolve} & 2472,28 & 838,1 & 116,3 & 2,20 & 139,95 & 4,48 \\
+        \algname{resolve\_periodic} & 2536,31 & 863,4 & 124,5 & 2,18 & 172,55 & 15,44 \\
+        \textbf{\algname{alns\_dynamic}} & \textbf{2201,00} & \textbf{774,8} & \textbf{104,8} & \textbf{1,70} & \textbf{60,33} & \textbf{4,79} \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{0.4em}
+      \begin{itemize}\scriptsize
+        \item Giải lại định kỳ không giữ nghiệm (\algname{resolve\_periodic}) \textbf{xấu hơn \algname{resolve}} ($2536{,}31$ vs $2472{,}28$) và chậm hơn \textbf{3,2$\times$} ($15{,}44\,\text{s}$ vs $4{,}79\,\text{s}$).
+        \item \algname{alns\_dynamic} cắt \textbf{56,9\%} số lần điều chuyển so với \algname{resolve} ($60{,}33$ vs $139{,}95$); $n_{\text{lost}} = 0$ trên toàn bộ 1.200 lượt.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.60\textheight,keepaspectratio]{boxplot_main.png}\\
+      {\scriptsize\color{SubtleGray}Hình 2: Phân phối $J_{\text{ref}}$ theo quy mô $n=25,50,100$.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 12
+\begin{frame}{Kiểm định thống kê 2 cấp: Cấp thể hiện (\texorpdfstring{$N=12$}{N=12}) \& Cấp lượt (\texorpdfstring{$N=240$}{N=240})}
+  \ideabox{Kiểm định cấp thể hiện độc lập (Dem\v{s}ar 2006) loại trừ sai lệch pseudoreplication: \algname{alns\_dynamic} hạng nhất 12/12 thể hiện (rank = 1,00).}
+  \scriptsize
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    \textbf{Đối thủ vs \algname{alns\_dynamic}} & \textbf{Giảm (\%)} & $p_{\text{Holm}}$ ($N=12$) & \textbf{Thắng ($N=12$)} & $p_{\text{Holm}}$ ($N=240$) & \textbf{Thắng ($N=240$)} & $A_{12}$ & \textbf{Cliff's $\delta$} \\
+    \midrule
+    \algname{greedy} & \textbf{44,7\%} & $1{,}95\times 10^{-3}$ & \textbf{12/12} & $8{,}24\times 10^{-40}$ & 234/240 & 0,703 & $-0{,}405$ \\
+    \algname{alns\_static} & \textbf{25,3\%} & $1{,}95\times 10^{-3}$ & \textbf{12/12} & $2{,}98\times 10^{-34}$ & 217/240 & 0,600 & $-0{,}200$ \\
+    \algname{resolve} & \textbf{11,0\%} & $1{,}95\times 10^{-3}$ & \textbf{12/12} & $6{,}92\times 10^{-23}$ & 183/240 & 0,554 & $-0{,}108$ \\
+    \algname{resolve\_periodic} & \textbf{13,2\%} & $1{,}95\times 10^{-3}$ & \textbf{12/12} & $1{,}65\times 10^{-27}$ & 195/240 & 0,569 & $-0{,}138$ \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.35em}
+  \begin{itemize}\scriptsize
+    \item \textbf{Friedman $N=12$:} $\chi^2 = 42{,}67$, $p = 1{,}21\times 10^{-8}$; thứ hạng: \textbf{1,00} (\algname{alns\_dynamic}), 2,33 (\algname{resolve}), 3,00 (\algname{resolve\_periodic}), 3,67 (\algname{alns\_static}), 5,00 (\algname{greedy}).
+    \item \textbf{Friedman $N=240$:} $\chi^2 = 557{,}60$, $p = 2{,}33\times 10^{-119}$; mọi cặp đối đầu đều đạt $p_{\text{Holm}} \le 0{,}00195$.
+  \end{itemize}
+\end{frame}
+
+% Slide 13
+\begin{frame}{Mở rộng quy mô lớn: Gehring--Homberger 200 khách (75 lượt)}
+  \scriptsize
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    \textbf{Thuật toán} & $J_{\text{ref}}$ TB & Dist.\ TB & Risk TB & Late TB & Unserved & \algname{ban\_dist} & \algname{replans} & Wall Time (s) \\
+    \midrule
+    \algname{greedy} & 10714,93 & 5647,65 & 233,99 & 3597,31 & 1,00 & 15,44 & 11,80 & 2,38 \\
+    \algname{alns\_static} & 6913,23 & 4550,34 & 190,31 & 1391,36 & 0,07 & 12,16 & 11,80 & 25,98 \\
+    \algname{resolve} & 6013,96 & 4337,13 & 211,20 & 600,84 & 0,07 & 20,02 & 16,53 & 63,67 \\
+    \algname{resolve\_periodic} & 6383,90 & 4539,40 & 237,63 & 636,35 & 0,07 & 27,03 & 23,47 & 180,37 \\
+    \textbf{\algname{alns\_dynamic}} & \textbf{5840,42} & \textbf{4220,27} & 214,87 & \textbf{525,79} & 0,07 & 18,69 & 23,47 & 67,84 \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.4em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{itemize}\scriptsize
+        \item Giảm \textbf{45,5\%} vs \algname{greedy} và \textbf{15,5\%} vs \algname{alns\_static} (thắng 15/15, $p_{\text{Holm}}=2{,}44\times 10^{-4}$).
+        \item Thắng đối chứng \algname{resolve\_periodic} \textbf{8,51\%} ở đúng 23,47 lần tái lập (thắng \textbf{14/15}, $p_{\text{Holm}}=3{,}66\times 10^{-4}$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{itemize}\scriptsize
+        \item Nhanh hơn \algname{resolve\_periodic} \textbf{2,66$\times$} ($67{,}84\,\text{s}$ vs $180{,}37\,\text{s}$) và cắt điều chuyển từ $716{,}2 \to 375{,}2$.
+        \item So với \algname{resolve} sự kiện: giảm 2,89\% (8/15 lượt, $p_{\text{Holm}}=0{,}208$, chưa có ý nghĩa thống kê ở 5 seed).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 14
+\begin{frame}{Nghiên cứu loại bỏ thành phần (Ablation Study -- 480 lượt)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      \scriptsize
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lrrrr@{}}
+        \toprule
+        \textbf{Biến thể ($n \le 50$, 80 lượt)} & $J_{\text{ref}}$ TB & Std. & Unserv. & $\Delta$ \\
+        \midrule
+        \algname{dyn\_no\_riskrem} & 1561 & 683,7 & 1,40 & $-0{,}39\%$ \\
+        \textbf{\algname{alns\_dynamic}} \emph{(full)} & \textbf{1567} & \textbf{722,4} & \textbf{1,51} & \textbf{0,00\%} \\
+        \algname{dyn\_no\_riskprio} & 1570 & 709,0 & 1,49 & $+0{,}20\%$ \\
+        \algname{dyn\_no\_warm} & 1734 & 731,4 & 1,71 & \textbf{+10,69\%} \\
+        \algname{resolve\_periodic} & 1767 & 763,2 & 1,84 & \textbf{+12,78\%} \\
+        \algname{dyn\_no\_rolling} & 1884 & 961,4 & 2,30 & \textbf{+20,28\%} \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{0.35em}
+      \ideabox{Rolling-horizon ($+20{,}28\%$) và warm-start ($+10{,}69\%$) là hai động lực chính; hàm đánh giá đã nội hóa $w_r\rho$ + $\mathrm{BAN}$ nên heuristic rủi ro cục bộ trở nên trung tính.}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{ablation.png}\\
+      {\scriptsize\color{SubtleGray}Hình 3: Ảnh hưởng loại bỏ thành phần tới $J_{\text{ref}}$.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 15
+\begin{frame}{Phân tích độ nhạy tham số (\texorpdfstring{$n \le 50$}{n<=50}: 576 lượt \& \texorpdfstring{$n=200$}{n=200}: 135 lượt)}
+  \begin{center}
+    \includegraphics[width=0.95\linewidth,height=0.44\textheight,keepaspectratio]{sensitivity.png}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \scriptsize\textbf{\color{SteelBlue}Quy mô vừa ($n \le 50$):} Ngưỡng cấm $\theta_{\text{ban}}$ nhạy nhất ($0{,}9 \to 0{,}6$ tăng $J_{\text{ref}}$ $1378 \to 2279$); $w_r$ có đáy chữ U quanh $5$--$10$ ($1515$--$1524$); $\Delta t$, $q_{\text{hi}}$ ổn định ($<5\%$).
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \scriptsize\textbf{\color{BrownNeg}Đánh đổi domino ở $n=200$:} Tăng $w_r$ từ $0 \to 20$ giảm rủi ro ($251 \to 170$) nhưng khiến trễ bùng phát ($368 \to 1054$), đẩy $J_{\text{ref}}$ tăng đơn điệu $5733 \to 6554$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 16
+\begin{frame}{So sánh Đa mục tiêu Công bằng (930 đánh giá, 30 cặp)}
+  \scriptsize
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    \textbf{Phương pháp} & \textbf{Mean HV} & \textbf{Mean IGD} & \textbf{Front Size} & \textbf{Time (s)} & \textbf{HV Wins} & \textbf{Wilcoxon $p$} \\
+    \midrule
+    \algname{nsga3} (hoán vị thuần) & $1{,}02\times 10^8$ & 1739,52 & 26,2 & 1,24 & --- & --- \\
+    \algname{alns\_archive} & $2{,}83\times 10^8$ & 483,82 & \textbf{29,9} & \textbf{0,80} & 20/30 vs \algname{nsga3} & $3{,}48\times 10^{-3}$ \\
+    \textbf{\algname{nsga3\_memetic}} \emph{(hướng tuyến)} & $\mathbf{3{,}23\times 10^8}$ & \textbf{276,07} & 27,0 & 1,82 & \textbf{29/30 vs \algname{alns\_archive}} / \textbf{22/30 vs \algname{nsga3}} & $\mathbf{5{,}59\times 10^{-9}}$ / $\mathbf{3{,}13\times 10^{-4}}$ \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.45em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \colorbox{BannerBg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+        \footnotesize\textbf{\color{SteelBlue}Thắng lợi về độ phủ Pareto (\algname{nsga3\_memetic}):}\\[0.2em]
+        \scriptsize Vượt \algname{alns\_archive} ở \textbf{29/30} cặp ($p=5{,}59\times 10^{-9}$), giảm IGD gần một nửa ($276{,}07$ vs $483{,}82$) nhờ Das--Dennis giữ đa dạng nghiệm.
+      }}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \colorbox{BannerBg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+        \footnotesize\textbf{\color{TealPos}Tốc độ trực tuyến (\algname{alns\_archive}):}\\[0.2em]
+        \scriptsize Chạy nhanh hơn \textbf{2,26 lần} ($0{,}80\,\text{s}$ vs $1{,}82\,\text{s}$): xác nhận dùng ALNS đơn mục tiêu trong vòng lặp động và memetic NSGA-III ngoại tuyến.
+      }}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 17
+\begin{frame}{Tái lập Độc lập Pu et al.\ (2026) chế độ Đầy đủ (1.728 lượt)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{paper_repro/full/alloc_single.png}\\
+      {\scriptsize\color{SubtleGray}Hình 5: Bảng 4 đơn loại (819 lượt): OUR thắng 6/9 quy mô, hơn KCA chỉ 0,5\%.}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{paper_repro/full/alloc_multi.png}\\
+      {\scriptsize\color{SubtleGray}Hình 6: Bảng 5 đa loại (909 lượt): \textbf{KCA thắng cả 9/9 quy mô} ($-15{,}1\%$ vs OUR).}
+    \end{column}
+  \end{columns}
+  \vspace{0.25em}
+  \ideabox{Tại $n=400$ đa loại: \algname{KCA} = \textbf{2679,6}, đối chứng \algname{OUR-a0} ($\alpha=0$) = \textbf{2682,8}, \algname{DQN} = 3242,6, \algname{OUR} ($\alpha=3$) = 3301,4.}
+\end{frame}
+
+% Slide 18
+\begin{frame}{Ba phát hiện giới hạn trong Pu et al.\ (2026)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      \begin{enumerate}
+        \setlength\itemsep{0.3em}
+        \item \textbf{``Neuron chết'' ở 3D-SOM ($\alpha=3$):} Trọng số phân loại áp đảo khoảng cách ở 10/10 lần chạy khiến 2/5 UAV nhận 0 tác vụ; tắt $\alpha=0$ (\algname{OUR-a0}) rẻ hơn $14{,}8\%$.
+        \item \textbf{Quá khớp RBF-MKELM:} Tinh chỉnh trên tập train gây $\text{MSE}\approx 1{,}5\times 10^7$; dùng holdout cho $\text{MSE}=5{,}92$ (kém \algname{RF} $3{,}94$, \algname{ELM} $4{,}56$).
+        \item \textbf{Cạn pin đồng loạt ($t=289$--$293$):} Đấu giá cân bằng tải chặt làm cả 5 UAV sụt dưới 20\% pin cùng lúc, hụt dịch vụ $\sim 80$ bước.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{paper_repro/full/dynamic_frames.png}\\
+      {\scriptsize\color{SubtleGray}Hình 7: Tái lập Hình 14 của Pu et al.\ -- cạn pin đồng loạt tại $t=289$--$293$.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 19
+\begin{frame}{Case Study RescueNet: Dữ liệu Thảm họa Thực tế}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \scriptsize
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}rrrrrr@{}}
+        \toprule
+        \textbf{Mặt nạ} & \algname{greedy} & \algname{alns\_st.} & \algname{resolve} & \algname{res\_per.} & \algname{alns\_dyn.} \\
+        \midrule
+        \algname{10807} & 7764,9 & 6893,2 & 6289,1 & 6234,2 & \textbf{6141,1} \\
+        \algname{10917} & 7426,6 & 6262,9 & 5281,4 & \textbf{5217,6} & 5265,7 \\
+        \algname{11358} & 10655,4 & 7707,6 & 5771,4 & \textbf{5763,9} & 6479,8 \\
+        \algname{14898} & 7836,2 & 5327,8 & 4527,7 & 4550,5 & \textbf{4378,5} \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{0.35em}
+      \begin{itemize}\scriptsize
+        \item \algname{alns\_dynamic} thắng \algname{resolve} trên \textbf{3/4 mặt nạ}, nhất tuyệt đối ở \algname{10807} và \algname{14898}.
+        \item Trên \algname{10917} (sự kiện $t=62{,}04$): phục vụ \textbf{42/50} điểm (tốt nhất) với \algname{ban\_dist} = $24{,}44$ (thấp hơn hẳn \algname{resolve} $42{,}95$).
+        \item \textbf{Giới hạn biên (\algname{11358}):} Đổ nát chia cắt cực đoan làm quán tính \emph{warm-start} kẹt nghiệm ($6479{,}8$ vs $5771{,}4$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.60\textheight,keepaspectratio]{case_study.png}\\
+      {\scriptsize\color{SubtleGray}Hình 8: Lộ trình trước/sau sự kiện trên RescueNet \algname{10917} (seed=1).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Thảo luận \& Kết luận}
+
+% Slide 20
+\begin{frame}{Thảo luận tổng hợp \& Các nút thắt đã giải quyết}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Vấn đề / Thách thức} & \textbf{Nguyên nhân gốc} & \textbf{Giải pháp \& Kết quả} \\
+    \midrule
+    Nghi vấn tần suất tái lập ($\Delta t=100$). & \algname{alns\_dynamic} chạy 18,40 lần vs \algname{resolve} 12,78 lần. & Thêm đối chứng \algname{resolve\_periodic}: \algname{alns\_dynamic} thắng \textbf{13,2\%} và nhanh \textbf{3,2$\times$}. \\[0.3em]
+    Sai lệch pseudoreplication. & Coi 240 seed trên 12 bài toán là mẫu độc lập. & Kiểm định Dem\v{s}ar ($N=12$): hạng 1 trên \textbf{12/12} thể hiện ($p_{\text{Holm}}=0{,}00195$). \\[0.3em]
+    So sánh bất đối xứng NSGA-III. & NSGA-III hoán vị không có toán tử tuyến VRPTW. & Cài \algname{nsga3\_memetic}: thắng \algname{alns\_archive} \textbf{29/30} cặp theo HV. \\[0.3em]
+    Giới hạn khởi động ấm. & Địa hình chia cắt nặng (\algname{11358}) làm tuyến cũ lỗi thời. & Đề xuất ngưỡng \emph{adaptive reset} khi tỷ lệ cắt đuôi vượt ngưỡng. \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{0.35em}
+  \ideabox{Tất cả số liệu qua kiểm tra tự động: \algname{pytest} (\textbf{33/33 passed}), \algname{check\_completeness.py} (\textbf{0 thiếu/trùng/NaN}), \algname{verify\_numbers.py} (\textbf{36/36 OK}).}
+\end{frame}
+
+% Slide 21 (Closing)
+\begin{frame}[DemoSlide,noframenumbering]
+  \hfill
+  \begin{minipage}[c][0.82\textheight][c]{0.60\textwidth}
+    {\Large\bfseries\color{hustred}Kết luận \& Hướng phát triển}\\[0.2em]
+    {\color{hustyellow}\rule{3.2cm}{1.8pt}}\\[0.45em]
+    {\scriptsize\color{hustblack}
+    \begin{enumerate}
+      \setlength\itemsep{0.3em}
+      \item \textbf{Hiệu quả toàn diện:} \algname{alns\_dynamic} giảm \textbf{11,0\%--44,7\%} chi phí $J_{\text{ref}}$, thắng \textbf{12/12} thể hiện Solomon ($p_{\text{Holm}}=0{,}00195$), giảm \textbf{56,9\%} điều chuyển UAV và thắng \algname{resolve\_periodic} \textbf{8,51\%} ở 200 khách với tốc độ nhanh hơn \textbf{2,66$\times$}.
+      \item \textbf{Động lực cốt lõi:} Kiến trúc rolling-horizon ($+20{,}28\%$) và warm-start ($+10{,}69\%$) quyết định chất lượng; tối ưu chi phí--rủi ro tại hàm đánh giá thay thế heuristic cục bộ.
+      \item \textbf{Phân ranh tiến hóa:} \algname{nsga3\_memetic} thắng \algname{alns\_archive} 29/30 cặp về độ phủ Pareto; ALNS đơn mục tiêu phù hợp cho vòng lặp trực tuyến nhanh.
+      \item \textbf{Hướng phát triển:} Tích hợp \emph{adaptive reset} cho bản đồ phân mảnh, lịch sạc luân phiên chống cạn pin đồng loạt, và mở rộng sang dữ liệu nạn nhân C2A.
+    \end{enumerate}}
+    \vspace{0.55em}
+    {\footnotesize\bfseries\color{hustred}Xin trân trọng cảm ơn TS.\ Đỗ Tuấn Anh và Hội đồng đã lắng nghe!}\\[0.2em]
+    {\scriptsize\color{SubtleGray}Sẵn sàng giải đáp Q\&A $\cdot$ Mã nguồn đầy đủ tại nhánh \algname{longpreliminary}.}
+  \end{minipage}
+\end{frame}
+
+\section*{Phụ lục Q\&A}
+
+% Slide 22 (Backup 1)
+\begin{frame}{Dự phòng 1 (Q\&A): Cơ chế Warm-Start \& Cắt đuôi khả thi}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \footnotesize\textbf{\color{SteelBlue}Xử lý ràng buộc cứng khi tái lập tại mốc $\tau$:}\\[0.25em]
+      \begin{enumerate}\scriptsize
+        \item \textbf{Đóng băng nhân quả:} Các mục tiêu đã phục vụ hoặc đang phục vụ bị khóa cố định; UAV đang bay trên chặng $(u \to w)$ giữ nguyên đích $w$.
+        \item \textbf{Trích xuất tuyến ấm:} Lấy chuỗi điểm chưa bay sau $w$ đưa vào cấu hình khởi tạo $\text{init\_routes}$.
+        \item \textbf{Tail Trimming (Cắt đuôi):} Nếu sụt pin (C1), quá tải (C2), chặng rơi vào $\mathrm{BAN}_{b,u,w}=1$ (C3) hoặc trễ horizon $H$ (C4), lặp lại bước xóa điểm cuối tuyến cho tới khi khả thi.
+        \item \textbf{Tái chèn:} Đẩy điểm bị cắt và mục tiêu mới vào $\mathcal{U}$, dùng \algname{regret2} dựng nghiệm đầu rồi tối ưu bằng SA-ALNS.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \footnotesize\textbf{\color{TealPos}Chi tiết chi phí vận hành:}\\[0.25em]
+      \scriptsize
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        \textbf{Chỉ số (Solomon)} & \algname{resolve\_per.} & \algname{alns\_dyn.} \\
+        \midrule
+        Số lần tái lập & 18,40 & 18,40 \\
+        Số lần đổi UAV & 172,55 & \textbf{60,33} \\
+        Khoảng cách \algname{ban\_dist} & 9,50 & \textbf{7,44} \\
+        UAV cạn pin ($n_{\text{lost}}$) & 0 & \textbf{0} \\
+        Thời gian lập KH (s) & 15,44 & \textbf{4,79} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 23 (Backup 2)
+\begin{frame}{Dự phòng 2 (Q\&A): Đối chiếu 4 nhánh Git \& Kiểm chứng tự động}
+  \footnotesize
+  \begin{itemize}\scriptsize
+    \setlength\itemsep{0.22em}
+    \item \algname{main} (\algname{3b0a763}, Trần Đức Thái): khung \algname{solomon\_dynamic/} ban đầu (baseline greedy theo snapshot XML).
+    \item \algname{origin/develop} (\algname{1a6971a}, Đặng Nguyễn Đức Huy): bổ sung nguyên mẫu Thuật toán Di truyền random-key (\algname{ga\_optimizer.py}, \algname{test\_ga.py}).
+    \item \algname{uav-risk} (\algname{1b2652a}, Trần Đức Thái): toàn bộ khung \algname{src/} dVRPTW Truth--Belief, Rolling-Horizon ALNS, dữ liệu \& \algname{paper\_repro/}.
+    \item \algname{longpreliminary} (\algname{2246894}, Nguyễn Thành Long): nhánh hoàn thiện cuối (\algname{resolve\_periodic}, \algname{nsga3\_memetic}, kiểm định Dem\v{s}ar, full Bảng 5 Pu et al., RescueNet case study, 33 test, 36/36 \algname{verify\_numbers.py}, báo cáo/LaTeX/slide).
+  \end{itemize}
+  \vspace{0.3em}
+  \ideabox{Mọi bảng, hình và thống kê trong báo cáo và slide đều tái tạo trực tiếp từ CSV gốc qua \algname{python make\_report.py}, \algname{python stats\_tests.py} và \algname{python verify\_numbers.py}.}
+\end{frame}
+
+\end{document}

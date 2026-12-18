@@ -25,3 +25,23 @@ docs/report/latex/*.toc
 docs/report/latex/*.fls
 docs/report/latex/*.fdb_latexmk
 docs/report/latex/*.synctex.gz
+
+# Exclude example drafts folder from tracking/pushing
+docs/example_drafts/
+example_drafts/
+
+# LaTeX build artifacts in docs/final/
+docs/final/*.aux
+docs/final/*.bbl
+docs/final/*.blg
+docs/final/*.log
+docs/final/*.out
+docs/final/*.toc
+docs/final/*.lof
+docs/final/*.lot
+docs/final/*.nav
+docs/final/*.snm
+docs/final/*.vrb
+docs/final/*.fls
+docs/final/*.fdb_latexmk
+docs/final/*.synctex.gz

@@ -1,0 +1,779 @@
+% !TEX program = xelatex
+% Báo cáo Đồ án Môn học IT4906 -- Tính toán tiến hóa (SOICT - HUST)
+% Chủ đề: Định tuyến đa UAV động nhận thức rủi ro bằng Rolling-Horizon ALNS khởi động ấm & NSGA-III Memetic
+
+\documentclass[12pt,a4paper]{report}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+  \usepackage{microtype}
+\else
+  \usepackage{fontspec}
+  \defaultfontfeatures{Ligatures=TeX}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+    \IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{%
+      \setmainfont{DejaVu Serif}%
+    }%
+  }
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}}{%
+      \setsansfont{DejaVu Sans}%
+    }%
+  }
+  \usepackage[vietnamese]{babel}
+\fi
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\floatname{algorithm}{Thuật toán}
+\renewcommand{\algorithmicrequire}{\textbf{Đầu vào:}}
+\renewcommand{\algorithmicensure}{\textbf{Đầu ra:}}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[top=2.4cm,bottom=2.4cm,left=2.6cm,right=2.2cm,headheight=16pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks,unicode]{hyperref}
+
+\graphicspath{{../../figures/}{./}{./res/}}
+
+\definecolor{NavyPrimary}{HTML}{1E3A5F}
+\definecolor{TealAccent}{HTML}{0F766E}
+\definecolor{SoftTint}{HTML}{F1F5F9}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=NavyPrimary,
+  citecolor=TealAccent,
+  urlcolor=NavyPrimary,
+  pdftitle={Báo cáo Đồ án IT4906 - Định tuyến đa UAV động nhận thức rủi ro},
+  pdfauthor={Trần Đức Thái, Nguyễn Thành Long, Đặng Nguyễn Đức Huy, Nguyễn Hoàng Phúc}
+}
+
+\linespread{1.2}
+\setlength{\parindent}{0em}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{3em}
+\setlist{itemsep=0.25em, topsep=0.3em}
+\renewcommand{\arraystretch}{1.15}
+
+\DeclareRobustCommand{\algname}[1]{\texttt{#1}}
+\addto\captionsvietnamese{\renewcommand{\bibname}{Tài liệu tham khảo}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\textit{IT4906 -- Tính toán tiến hóa (Mã lớp: 172910)}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+\begin{document}
+
+% ==============================================================================
+% TRANG BIA (HUST / SOICT FORMAT)
+% ==============================================================================
+\begin{titlepage}
+  \centering
+  {\fontsize{13}{16}\selectfont \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\}
+  {\fontsize{13}{16}\selectfont \textbf{TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}\\[0.35cm]}
+  \rule{5cm}{0.6pt}\\[0.6cm]
+  \IfFileExists{./res/Logo_Hust.png}{\includegraphics[height=2.2cm]{Logo_Hust.png}\\[0.6cm]}{\vspace{0.8cm}}
+
+  {\fontsize{11}{14}\selectfont \textbf{BÁO CÁO ĐỒ ÁN MÔN HỌC}\\}
+  {\fontsize{11}{14}\selectfont Học phần: \textbf{IT4906 -- Tính toán tiến hóa (Evolutionary Computation)}\\[1.1cm]}
+
+  {\fontsize{16}{21}\selectfont \textbf{ĐỊNH TUYẾN ĐA UAV ĐỘNG NHẬN THỨC RỦI RO BẰNG\\ROLLING-HORIZON ALNS KHỞI ĐỘNG ẤM VÀ NSGA-III MEMETIC}\\}
+  \vspace{0.3cm}
+  {\normalsize\textit{Risk-Aware Dynamic Multi-UAV Routing via Warm-Start Rolling-Horizon ALNS\\and Route-Based Memetic NSGA-III in Disaster Response}\\[1.3cm]}
+
+  \begin{flushleft}
+    \hspace*{0.3cm}
+    \small
+    \begin{tabular}{l >{\raggedright\arraybackslash}p{9.3cm}}
+      \textbf{Giảng viên hướng dẫn:} & TS.\ Đỗ Tuấn Anh \\[0.4em]
+      \textbf{Nhóm sinh viên thực hiện:} & Trần Đức Thái -- \texttt{20225214} \textit{(Nhóm trưởng)} \\
+      & Nguyễn Thành Long -- \texttt{20235142} \\
+      & Đặng Nguyễn Đức Huy -- \texttt{202416225} \\
+      & Nguyễn Hoàng Phúc -- \texttt{20225067} \\[0.4em]
+      \textbf{Mã lớp:} & \texttt{172910} \\
+      \textbf{Nhánh mã nguồn Git:} & \texttt{main}, \texttt{origin/develop}, \texttt{uav-risk}, \texttt{longpreliminary}
+    \end{tabular}
+  \end{flushleft}
+
+  \vfill
+  {\fontsize{12}{15}\selectfont \textbf{Hà Nội -- Tháng 12 năm 2026}}
+\end{titlepage}
+
+% ==============================================================================
+% FRONT MATTER (ROMAN NUMERALS)
+% ==============================================================================
+\pagenumbering{roman}
+
+\chapter*{Lời cảm ơn}
+\addcontentsline{toc}{chapter}{Lời cảm ơn}
+Nhóm thực hiện xin gửi lời cảm ơn chân thành tới giảng viên hướng dẫn \textbf{TS.\ Đỗ Tuấn Anh} (học phần \textbf{IT4906 -- Tính toán tiến hóa}, Trường Công nghệ Thông tin và Truyền thông -- Đại học Bách khoa Hà Nội) đã truyền đạt nền tảng kiến thức chuyên sâu về thuật toán tiến hóa, tìm kiếm lân cận lớn thích nghi (ALNS) và tối ưu đa mục tiêu (NSGA-III), đồng thời định hướng phương pháp luận thực nghiệm chặt chẽ giúp nhóm hoàn thiện đồ án.
+
+Nhóm cũng trân trọng cảm ơn quý thầy cô Trường Công nghệ Thông tin và Truyền thông đã tạo điều kiện học tập, cùng các tác giả bộ chuẩn kinh điển Solomon, Gehring--Homberger, bộ dữ liệu ảnh thảm họa RescueNet và công trình của Pu et al.\ (2026) đã cung cấp nguồn chuẩn đối sánh khách quan cho nghiên cứu này.
+
+\chapter*{Tóm tắt (Abstract)}
+\addcontentsline{toc}{chapter}{Tóm tắt (Abstract)}
+Nghiên cứu giải quyết bài toán định tuyến đa UAV động nhận thức rủi ro có cửa sổ thời gian (dVRPTW) trong cứu hộ thiên tai với mục tiêu phát sinh trực tuyến, hạn chót đổi đột xuất, pin sụt bất thường và bản đồ nguy hiểm di chuyển. Chúng tôi mô hình hóa chặt chẽ sự phân tách giữa trường rủi ro thực tế (\emph{truth}) và trường ngoại suy nhân quả của bộ điều phối (\emph{belief}), kèm ràng buộc tải trọng, năng lượng pin và vùng cấm bay động. Trên nền đó, khung thuật toán \textbf{Rolling-Horizon ALNS khởi động ấm} kết hợp lịch kích hoạt lai sự kiện--chu kỳ, đóng băng chặng đã bay và cắt đuôi tái sử dụng tuyến khả thi được đề xuất bên cạnh biến thể tiến hóa đa mục tiêu \textbf{NSGA-III memetic hướng tuyến}.
+
+Trên 1.200 lượt chạy Solomon ($N=12$ thể hiện độc lập), \algname{alns\_dynamic} đạt chi phí tham chiếu trung bình $J_{\text{ref}} = 2201{,}00$, đứng hạng nhất trên toàn bộ $12/12$ thể hiện và giảm \textbf{44,7\%} so với chèn tham lam, \textbf{25,3\%} so với ALNS tĩnh, \textbf{11,0\%} so với giải lại từ đầu theo sự kiện và \textbf{13,2\%} so với giải lại từ đầu cùng chu kỳ kích hoạt ($p_{\text{Holm}} = 0{,}00195$). Mở rộng sang 200 khách Gehring--Homberger, nghiên cứu loại bỏ 480 lượt, độ nhạy 711 lượt, so sánh đa mục tiêu công bằng (930 đánh giá), kịch bản RescueNet và tái lập toàn diện 1.728 lượt công trình Pu et al.\ (2026) khẳng định hiệu quả và tính minh bạch khoa học của phương pháp.
+
+\noindent\textbf{Từ khóa:} Định tuyến đa UAV động; dVRPTW; nhận thức rủi ro; phân tách Truth--Belief; Rolling-Horizon ALNS; khởi động ấm; NSGA-III memetic; RescueNet.
+
+\chapter*{Phân công công việc và Danh mục thuật ngữ}
+\addcontentsline{toc}{chapter}{Phân công công việc và Danh mục thuật ngữ}
+\section*{Bảng phân công công việc (đối chiếu lịch sử Git thực tế)}
+Bảng~\ref{tab:work_dist_vi} ghi nhận phân công công việc và mức độ đóng góp thực tế của 4 thành viên, được đối chiếu trực tiếp từ lịch sử commit trên 4 nhánh kho mã nguồn (\algname{main}, \algname{origin/develop}, \algname{uav-risk}, \algname{longpreliminary}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Phân công công việc và đóng góp xác minh trên lịch sử Git của nhóm.}
+  \label{tab:work_dist_vi}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X c}
+    \toprule
+    \textbf{STT} & \textbf{Thành viên (MSSV)} & \textbf{Tài khoản / Nhánh} & \textbf{Nội dung thực hiện chính (xác minh theo Git)} & \textbf{Tỷ lệ} \\
+    \midrule
+    1 & \textbf{Trần Đức Thái} (\texttt{20225214}) \textit{(Nhóm trưởng)} & \algname{tranducthai11a} (\algname{main}, \algname{uav-risk}) & Khởi tạo khung \algname{solomon\_dynamic/} trên \algname{main} (\algname{3b0a763}); xây dựng toàn bộ kiến trúc lõi nhánh \algname{uav-risk} (\algname{1b2652a}, 201 file, $+68.155$ dòng): mô hình dVRPTW Truth--Belief, trường rủi ro, sinh sự kiện, Rolling-Horizon ALNS, toán tử phá/sửa, NSGA-III cơ sở, bộ dữ liệu và mô-đun tái lập \algname{paper\_repro/}. & \textbf{30\%} \\[0.45em]
+    2 & \textbf{Nguyễn Thành Long} (\texttt{20235142}) & \algname{longnguyendevone} (\algname{longpreliminary}) & Phát triển nhánh \algname{longpreliminary} (8 commit \algname{f85266b}--\algname{2246894}, 100 file, $+20.668/-512$ dòng): sửa lỗi toán tử/loader và làm sạch repo; thêm đối chứng \algname{resolve\_periodic}, \algname{nsga3\_memetic}, kiểm thử 33 test; kiểm định Dem\v{s}ar 2 cấp; hoàn tất \algname{alloc\_multi} 909 lượt Pu et al.; Case Study RescueNet, đồ thị 200 DPI, \algname{verify\_numbers.py} (36/36 OK), bộ báo cáo/LaTeX/slide song ngữ. & \textbf{30\%} \\[0.45em]
+    3 & \textbf{Đặng Nguyễn Đức Huy} (\texttt{202416225}) & \algname{Duc Huy} (\algname{origin/develop}) & Cài đặt nguyên mẫu Thuật toán Di truyền (GA mã hóa random-key) trên nhánh \algname{origin/develop} (\algname{1a6971a}, $+182$ dòng: \algname{ga\_optimizer.py}, \algname{test\_ga.py}, \algname{.gitignore}); thử nghiệm đối chiếu tiến hóa đơn mục tiêu, tổng hợp bảng/hình và thiết kế nội dung thuyết trình. & \textbf{20\%} \\[0.45em]
+    4 & \textbf{Nguyễn Hoàng Phúc} (\texttt{20225067}) & Tài liệu \& Tổng quan & Phụ trách khảo sát tổng quan tài liệu (29 tài liệu tham khảo) và lập bảng so sánh định tính; biên tập định dạng báo cáo song ngữ, rà soát thuật ngữ và chuẩn bị kịch bản hỏi đáp bảo vệ (Q\&A) \textit{(không phát sinh commit trực tiếp trên mã nguồn)}. & \textbf{20\%} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section*{Danh mục thuật ngữ và ký hiệu viết tắt}
+Để bảo đảm tính chính xác học thuật, báo cáo giữ nguyên một số thuật ngữ chuyên ngành phổ biến: \textbf{UAV} (Unmanned Aerial Vehicle -- thiết bị bay không người lái), \textbf{VRPTW / dVRPTW} (Dynamic Vehicle Routing Problem with Time Windows), \textbf{ALNS} (Adaptive Large Neighborhood Search -- tìm kiếm lân cận lớn thích nghi), \textbf{GA} (Genetic Algorithm -- thuật toán di truyền), \textbf{NSGA-III} (Non-dominated Sorting Genetic Algorithm III), \textbf{Truth--Belief Split} (phân tách trường rủi ro thực tế và trường niềm tin ngoại suy nhân quả), \textbf{Warm-Start} (khởi động ấm tái sử dụng phần tuyến khả thi), \textbf{HV} (Hypervolume), \textbf{IGD} (Inverted Generational Distance), \textbf{SOTA} (State of the Art), \textbf{RescueNet} (bộ dữ liệu phân đoạn ảnh thiệt hại thiên tai 10 lớp), và \textbf{3D-SOM / KCA / RBF-MKELM} (các phương pháp trong bài báo Pu et al.\ 2026).
+
+\tableofcontents
+\listoftables
+\listoffigures
+
+% ==============================================================================
+% MAIN BODY (ARABIC NUMERALS)
+% ==============================================================================
+\clearpage
+\pagenumbering{arabic}
+
+% ------------------------------------------------------------------------------
+% CHUONG 1
+% ------------------------------------------------------------------------------
+\chapter{Giới thiệu}
+
+\section{Bối cảnh cứu hộ thiên tai và bài toán điều phối đa UAV}
+Trong các chiến dịch ứng phó và cứu hộ sau thiên tai (bão lũ, động đất, sạt lở, cháy rừng), thiết bị bay không người lái (Unmanned Aerial Vehicles --- UAV) giữ vai trò nòng cốt nhờ khả năng cơ động nhanh, vượt qua hạ tầng mặt đất bị chia cắt và thực hiện đồng thời nhiệm vụ trinh sát, đánh giá thiệt hại hay tiếp tế nhu yếu phẩm khẩn cấp~\cite{ghauri2024review,alqefari2025multiuav}. Tuy nhiên, khác với bài toán giao hàng thương mại tĩnh, việc điều phối đội đa UAV trong môi trường thảm họa phải đối mặt đồng thời với bốn nguồn bất định nghiêm trọng:
+\begin{enumerate}
+  \item \textbf{Nhu cầu xuất hiện động (dynamic target arrivals):} Điểm cần cứu trợ hoặc trinh sát phát sinh dần trong quá trình bay thay vì được biết toàn bộ tại thời điểm xuất phát $t = 0$~\cite{pillac2013review,larsen2002partially}.
+  \item \textbf{Thay đổi độ khẩn cấp và cửa sổ thời gian (deadline shifts):} Hạn chót phục vụ tại một số mục tiêu bị rút ngắn hoặc nới rộng đột xuất theo diễn biến hiện trường~\cite{wang2022multiperiod}.
+  \item \textbf{Suy giảm năng lượng bất thường (abnormal battery drops):} Gió giật, mang tải hoặc sự cố cục bộ làm dung lượng pin khả dụng của UAV sụt giảm nhanh hơn dự kiến.
+  \item \textbf{Trường rủi ro biến đổi không gian--thời gian (spatio-temporal risk map):} Các vùng nguy hiểm như đám cháy lan, nhiễu động hay khu vực sụp đổ dịch chuyển theo thời gian, vừa tích lũy rủi ro phơi nhiễm vừa hình thành các vùng cấm bay động vượt ngưỡng an toàn~\cite{borges2024safe}.
+\end{enumerate}
+
+\section{Khoảng trống nghiên cứu và Câu hỏi nghiên cứu}
+Phần lớn các công trình định tuyến đa UAV truyền thống hoặc giải quyết bài toán định tuyến có cửa sổ thời gian (VRPTW) ở chế độ tĩnh~\cite{solomon1987algorithms}, hoặc đồng nhất nhận thức của bộ điều phối với diễn biến thực tế khi trường rủi ro chuyển hướng hay tâm nguy hiểm mới bất ngờ xuất hiện. Ở khía cạnh điều phối trực tuyến, các phương pháp cơ sở thường gặp bốn hạn chế: chiến lược chèn tham lam phản ứng tức thời nhưng chất lượng nghiệm kém; lập lịch tĩnh một lần lúc đầu bỏ sót biến động mới; giải lại hoàn toàn từ đầu theo sự kiện lãng phí ngân sách tìm kiếm do vứt bỏ cấu trúc tuyến tốt đang có và gây xáo trộn phân công lớn giữa các UAV; trong khi ngay cả giải lại từ đầu ở tần suất chu kỳ cao cũng không tận dụng được tính liên tục không gian--thời gian của lộ trình.
+
+Mặt khác, hướng phân bổ tác vụ hai tầng gần đây của Pu et al.\ (2026)~\cite{pu2026dynamic} kết hợp gom cụm 3D-SOM, đấu giá thứ cấp, TSP phân tầng và dự báo nhu cầu RBF-MKELM--AOO cho thấy triển vọng trên bài toán phân bổ đa UAV mở tuyến, song chưa xét đồng thời cửa sổ thời gian mềm--cứng, ràng buộc vùng cấm liên tục, và chưa công bố mã nguồn để kiểm chứng độc lập trên cùng một bộ chuẩn.
+
+Nghiên cứu này đặt ra bốn câu hỏi trọng tâm (RQ1--RQ4):
+\begin{itemize}
+  \item \textbf{RQ1 (Hiệu quả thuật toán \& Loại bỏ nhiễu chu kỳ):} Liệu Rolling-Horizon ALNS khởi động ấm (\algname{alns\_dynamic}) có vượt trội có ý nghĩa thống kê so với chèn tham lam, ALNS tĩnh, giải lại theo sự kiện (\algname{resolve}) và đặc biệt là đối chứng giải lại cùng lịch kích hoạt (\algname{resolve\_periodic}) ở cả quy mô Solomon và 200 khách hay không?
+  \item \textbf{RQ2 (Động lực cốt lõi từ nghiên cứu loại bỏ):} Thành phần nào thực sự tạo ra lợi thế---kiến trúc chân trời trượt, cơ chế khởi động ấm hay các heuristic rủi ro cục bộ?
+  \item \textbf{RQ3 (So sánh tiến hóa đa mục tiêu công bằng):} Khi loại bỏ bất đối xứng biểu diễn bằng phép lai tuyến và toán tử phá/sửa memetic trên NSGA-III (\algname{nsga3\_memetic}), sự đánh đổi giữa chất lượng tập nghiệm Pareto (HV/IGD) và thời gian tính so với ALNS lưu trữ Pareto diễn ra như thế nào?
+  \item \textbf{RQ4 (Thử nghiệm thảm họa thực tế \& Tái lập SOTA):} Phương pháp hoạt động ra sao trên bản đồ thiệt hại RescueNet, đâu là giới hạn biên của khởi động ấm, và các kết luận gốc của Pu et al.\ (2026) có bền vững khi tái lập độc lập ở quy mô đầy đủ không?
+\end{itemize}
+
+\section{Đóng góp chính và Bố cục báo cáo}
+Nhóm thực hiện đề xuất và thẩm định toàn diện khung điều phối đa UAV động nhận thức rủi ro với ba đóng góp chính:
+\begin{enumerate}
+  \item \textbf{Mô hình hóa bài toán dVRPTW nhận thức rủi ro với cơ chế phân tách Truth--Belief:} Xây dựng mô hình toán học đầy đủ cho đội UAV giới hạn tải trọng, năng lượng pin, cửa sổ thời gian mềm, vùng cấm bay động ($\hat{R} > \theta_{\text{ban}}$) và bốn lớp sự kiện trực tuyến, trong đó phân tách chặt chẽ trường rủi ro thực tế (\emph{truth}) với trường ngoại suy tuyến tính nhân quả (\emph{belief}) tại từng thời điểm ra quyết định.
+  \item \textbf{Kiến trúc Rolling-Horizon ALNS khởi động ấm và kiểm chứng công bằng theo lịch tái lập:} Đề xuất cơ chế kích hoạt lai giữa sự kiện trọng yếu, sự kiện xuất hiện điểm mới được điều tiết giãn cách và chu kỳ $\Delta t$, kết hợp đóng băng nhân quả phần đã bay và tái sử dụng các đoạn tuyến khả thi cho Adaptive Large Neighborhood Search~\cite{ropke2006alns}. Trên 1.200 lượt chạy Solomon ($n=25$--$100$), thuật toán giảm \textbf{44,7\%} chi phí tham chiếu $J_{\text{ref}}$ so với chèn tham lam, \textbf{25,3\%} so với tối ưu tĩnh, \textbf{11,0\%} so với giải lại từ đầu theo sự kiện và \textbf{13,2\%} so với \algname{resolve\_periodic} ($p_{\text{Holm}} = 0{,}00195$ ở mức thể hiện $N=12$), đồng thời giảm \textbf{56,9\%} số lần điều chuyển mục tiêu.
+  \item \textbf{Thẩm định mở rộng đa chiều, tối ưu đa mục tiêu memetic, dữ liệu RescueNet và tái lập SOTA độc lập:} Mở rộng đánh giá sang bộ benchmark 200 khách Gehring--Homberger~\cite{homberger1999two}, nghiên cứu loại bỏ 480 lượt, độ nhạy 711 lượt, đối sánh đa mục tiêu công bằng giữa NSGA-III~\cite{deb2014nsga3} thuần, ALNS lưu trữ Pareto và \textbf{NSGA-III memetic}~\cite{zitzler1999spea}, kịch bản RescueNet~\cite{rahnemoonfar2023rescuenet} và tái lập đầy đủ Pu et al.\ (2026)~\cite{pu2026dynamic}.
+\end{enumerate}
+
+Phần còn lại của báo cáo gồm: \textbf{Chương~\ref{chap:related}} tổng quan cơ sở lý thuyết và nghiên cứu liên quan; \textbf{Chương~\ref{chap:method}} trình bày mô hình toán học, thuật toán Rolling-Horizon ALNS khởi động ấm và NSGA-III memetic; \textbf{Chương~\ref{chap:experiments}} phân tích toàn bộ kết quả thực nghiệm và tái lập; \textbf{Chương~\ref{chap:discussion}} thảo luận phát hiện ngoài kỳ vọng, khó khăn--giải pháp và mối đe dọa tính hợp lệ; \textbf{Chương~\ref{chap:conclusion}} kết luận và nêu hướng phát triển; cùng \textbf{Phụ lục~\ref{app:git}} tóm tắt 4 nhánh Git và lệnh tái lập.
+
+% ------------------------------------------------------------------------------
+% CHUONG 2
+% ------------------------------------------------------------------------------
+\chapter{Cơ sở lý thuyết và Công trình liên quan}\label{chap:related}
+
+\section{Bài toán định tuyến phương tiện động (Dynamic VRPTW)}
+Bài toán định tuyến phương tiện có cửa sổ thời gian (VRPTW) được hệ thống hóa bởi Solomon (1987)~\cite{solomon1987algorithms} với các nhóm phân bố cụm, ngẫu nhiên và hỗn hợp (C/R/RC), sau đó được Homberger \& Gehring (1999)~\cite{homberger1999two} mở rộng lên quy mô 200--1000 điểm. Về lý thuyết độ phức tạp, VRPTW tổng quát hóa bài toán người du lịch (TSP) và thuộc lớp NP-khó mạnh~\cite{lenstra1981complexity,savelsbergh1985local}, do đó các thuật toán metaheuristic là công cụ chủ đạo cho quy mô ứng dụng thực tế.
+
+Khi chuyển sang bối cảnh động (dVRP), thông tin nhiệm vụ bộc lộ dần trong quá trình thực thi. Pillac et al.\ (2013)~\cite{pillac2013review} phân loại bài toán định tuyến động theo hai trục tĩnh/động và tất định/ngẫu nhiên. Psaraftis et al.\ (2016)~\cite{psaraftis2016dynamic} và Ritzinger et al.\ (2016)~\cite{ritzinger2016survey} tổng hợp các chiến lược lập lịch lại hướng sự kiện, hướng chu kỳ (\emph{rolling-horizon}) và tích hợp dự báo. Khái niệm \emph{mức độ động (degree of dynamism)} của Larsen et al.\ (2002)~\cite{larsen2002partially} đo lường tỷ lệ yêu cầu xuất hiện trực tuyến trên tổng số mục tiêu---đây là cơ sở cho tham số điều tiết tỷ lệ xuất hiện trực tuyến trong nghiên cứu này.
+
+\section{Định tuyến và phân bổ tác vụ đa UAV trong cứu hộ thiên tai}
+Ghauri et al.\ (2024)~\cite{ghauri2024review} và Alqefari \& Menai (2025)~\cite{alqefari2025multiuav} tổng quan các phương pháp phân bổ tác vụ đa UAV trong cứu hộ động, chia làm ba hướng chính: đấu giá phân tán, metaheuristic lai và học tăng cường. Ở nhánh đa chu kỳ, Wang et al.\ (2022)~\cite{wang2022multiperiod} lập đường bay UAV khi mức độ khẩn cấp địa chất thay đổi theo từng giai đoạn. Gần nhất với khía cạnh an toàn bay, Borges et al.\ (2024)~\cite{borges2024safe} tích hợp bản đồ rủi ro động và giới hạn năng lượng pin vào bài toán cứu trợ UAV. Tuy nhiên, phần lớn các công trình hiện có chưa phân tách rõ sai lệch giữa trạng thái thực (\emph{truth}) và trạng thái dự báo nhân quả của bộ lập lịch (\emph{belief}) khi vùng nguy hiểm đột ngột chuyển hướng, đồng thời hiếm khi báo cáo nghiên cứu loại bỏ hệ thống trên cả quy mô vừa và quy mô 200 điểm.
+
+\section{Thuật toán tiến hóa, ALNS và tối ưu đa mục tiêu NSGA-III}
+Ý tưởng Large Neighborhood Search (LNS) với toán tử gỡ bỏ liên quan (\emph{Shaw removal}) được đề xuất bởi Shaw (1998)~\cite{shaw1998using}, và được Ropke \& Pisinger (2006)~\cite{ropke2006alns} phát triển thành \textbf{Adaptive Large Neighborhood Search (ALNS)} nhờ lựa chọn toán tử thích nghi theo bánh xe roulette kết hợp mô phỏng tôi luyện. Nhờ khả năng giữ lại cấu trúc tuyến khả thi (\emph{warm-start}) và tái chèn cục bộ, ALNS đặc biệt phù hợp với bài toán tái lập lịch trực tuyến. Song song trong nhánh phát triển mở rộng (\algname{origin/develop}), nhóm cũng thử nghiệm nguyên mẫu Thuật toán Di truyền (GA) mã hóa khóa ngẫu nhiên (\emph{random-key priority}) theo từng ảnh chụp thời gian để so sánh độ phức tạp biểu diễn.
+
+Trong tối ưu đa mục tiêu, Deb et al.\ (2002)~\cite{deb2002nsga2} đề xuất NSGA-II dựa trên sắp xếp không trội và khoảng cách chen chúc, tiếp nối bởi \textbf{NSGA-III} của Deb \& Jain (2014)~\cite{deb2014nsga3,jain2014nsga3} dùng điểm tham chiếu Das--Dennis cho không gian từ 3 mục tiêu trở lên (phổ biến trong thư viện \texttt{pymoo}~\cite{blank2020pymoo}). Chất lượng tập nghiệm Pareto thường được định lượng đồng thời bằng \textbf{Hypervolume (HV)}~\cite{zitzler1999spea,zitzler2003performance} và \textbf{Inverted Generational Distance (IGD)}~\cite{coello2005igd}. Để tránh so sánh khập khiễng giữa biến thể tiến hóa dùng hoán vị thuần túy và bộ giải hướng tuyến, nghiên cứu này cài đặt thêm \textbf{NSGA-III memetic hướng tuyến} kết hợp lai ghép tuyến và toán tử phá/sửa đặc thù VRPTW.
+
+\section{Tái lập SOTA Pu et al.\ (2026), dữ liệu thảm họa và kiểm định thống kê}
+Gần đây, Pu, Yang \& Li (2026)~\cite{pu2026dynamic} đề xuất khung hai tầng gồm gom cụm 3D-SOM kết hợp đấu giá thứ cấp, TSP phân tầng NN + 2-Opt, và mô hình dự báo RBF-MKELM tinh chỉnh bằng AOO. Bên cạnh phân tích sự khác biệt về miền ràng buộc với dVRPTW, chúng tôi tái lập độc lập mã thực nghiệm của~\cite{pu2026dynamic} ở quy mô đầy đủ để kiểm chứng độ nhạy theo trọng số loại $\alpha$, hiện tượng quá khớp dự báo và tính liên tục pin. Trên dữ liệu hiện trường, bộ nhãn phân đoạn 10 lớp \textbf{RescueNet}~\cite{rahnemoonfar2023rescuenet} được dùng để xây dựng lớp nền rủi ro thảm họa thực tế (bên cạnh hướng phát hiện nạn nhân như C2A~\cite{nihal2024c2a}). Toàn bộ suy diễn thống kê sử dụng kiểm định phi tham số Friedman~\cite{friedman1937use}, Wilcoxon hậu nghiệm hiệu chỉnh Holm~\cite{wilcoxon1945individual,holm1979simple} ở cả cấp lượt chạy và cấp thể hiện độc lập theo khuyến nghị Dem\v{s}ar (2006)~\cite{demsar2006statistical}, kèm cỡ hiệu ứng $A_{12}$, Cliff's $\delta$ và tương quan nhị phân hạng~\cite{vargha2000critique}. Bảng~\ref{tab:qualitative} so sánh định tính các nghiên cứu tiêu biểu với khung đề xuất.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh định tính phương pháp đề xuất với các nghiên cứu tiêu biểu.}
+\label{tab:qualitative}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Công trình & Nhu cầu động & Bản đồ rủi ro động & Tách Truth--Belief & Cửa sổ thời gian & Giới hạn pin \& vùng cấm & Loại bỏ \& thống kê & Dữ liệu thảm họa \& tái lập \\
+\midrule
+Solomon (1987)~\cite{solomon1987algorithms} & --- & --- & --- & Cứng & --- & Cổ điển & Bộ chuẩn C/R/RC \\
+Pillac et al.\ (2013)~\cite{pillac2013review} & Có & --- & --- & Có & Theo biến thể & Khung tổng quan & Tổng hợp dVRP \\
+Wang et al.\ (2022)~\cite{wang2022multiperiod} & Theo chu kỳ & Ưu tiên động & --- & Theo giai đoạn & Giới hạn hành trình & Có & Địa chất thực tế \\
+Borges et al.\ (2024)~\cite{borges2024safe} & --- & Có & --- & --- & Có & Có & Kịch bản cứu trợ \\
+Pu et al.\ (2026)~\cite{pu2026dynamic} & Theo dự báo & --- & --- & --- & Pin động (không cấm bay) & Không loại bỏ tầng sâu & Không công bố mã \\
+\textbf{Đề xuất (Nghiên cứu này)} & \textbf{Có (4 loại)} & \textbf{Có (Noisy-OR)} & \textbf{Có (nhân quả)} & \textbf{Mềm (phạt trễ)} & \textbf{Pin cứng + vùng cấm động} & \textbf{Loại bỏ 480 + Dem\v{s}ar} & \textbf{RescueNet + mở mã} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CHUONG 3
+% ------------------------------------------------------------------------------
+\chapter{Mô hình toán học và Phương pháp đề xuất}\label{chap:method}
+
+\section{Mô hình toán học bài toán dVRPTW nhận thức rủi ro}
+
+\subsection{Tập hợp, tham số và trạng thái quyết định}
+Xét đội UAV đồng nhất $\mathcal{K} = \{1, \dots, K\}$ xuất phát từ và quay về trạm trung tâm (depot) $0$ tại tọa độ $p_0 \in \mathbb{R}^2$ trước thời điểm kết thúc ngày bay $H$. Tập mục tiêu phục vụ gồm $\mathcal{N} = \{1, \dots, n\}$, trong đó mỗi điểm $i \in \mathcal{N}$ có tọa độ $p_i$, nhu cầu tải $q_i$, cửa sổ thời gian $[e_i, \ell_i]$, thời gian phục vụ $s_i$ và thời điểm xuất hiện $r_i \ge 0$ ($r_i = 0$ nếu biết trước khi cất cánh). Mỗi UAV có tốc độ bay danh định $v$ (mặc định $1{,}0$), công suất tải $Q$, năng lượng pin $E$ với suất tiêu hao $\varepsilon$ trên mỗi đơn vị quãng đường (tương đương cự ly bay tối đa $B = E / \varepsilon$; mặc định $B = 300$ cho Solomon và $B = 450$ cho Homberger 200 khách). Khoảng cách Euclid giữa hai nút $u, w$ là $d_{uw} = \lVert p_u - p_w \rVert_2$.
+
+\subsection{Trường rủi ro động: Phân tách Truth và Belief}
+Trường rủi ro $R(x, t) \in [0, 1]$ trên miền không gian 2D $\Omega = [x_0, x_1] \times [y_0, y_1]$ (rời rạc hóa thành lưới ô cạnh $2{,}0$) được hợp thành từ lớp tĩnh nền $R_{\text{static}}(x)$ (ví dụ trích từ bản đồ thiệt hại thực tế) và tập tâm nguy hiểm động $\mathcal{H}(t)$ qua mô hình noisy-OR tại~\eqref{eq:risk_field}:
+\begin{equation}\label{eq:risk_field}
+r_h(x, t) = a_h(t)\,\exp\!\left(-\frac{\lVert x - c_h(t)\rVert_2^2}{2\sigma_h^2}\right), \qquad
+R(x, t) = 1 - \big(1 - R_{\text{static}}(x)\big)\prod_{h \in \mathcal{H}(t)}\big(1 - r_h(x, t)\big).
+\end{equation}
+Để mô phỏng trung thực điều kiện ra quyết định trực tuyến, hệ thống tách biệt hoàn toàn hai biểu diễn rủi ro:
+\begin{itemize}
+  \item \textbf{Trường thực tế (\emph{truth}, $R(x,t)$):} Quỹ đạo thật từng đoạn của mọi tâm nguy hiểm, bao gồm các tâm mới xuất hiện hoặc đổi hướng bất ngờ; được dùng duy nhất khi đẩy trạng thái UAV bay thật và tính các chỉ số thực thi sau cùng.
+  \item \textbf{Trường niềm tin (\emph{belief}, $\hat{R}_\tau(x,t)$):} Thông tin nhân quả của bộ điều phối tại thời điểm lập lịch $\tau$. Bộ điều phối chỉ quan sát được các tâm nguy hiểm đang hoạt động ($t_{\text{start},h} \le \tau < t_{\text{end},h}$) và ngoại suy tuyến tính vị trí tương lai theo vận tốc tức thời tại $\tau$, không biết trước các cú đổi hướng hay sự cố phát sinh sau $\tau$.
+\end{itemize}
+
+Phơi nhiễm rủi ro tích lũy dọc chặng bay $u \to w$ khởi hành tại $t_0$ được xấp xỉ bằng $S = 6$ điểm lấy mẫu đều trên đoạn thẳng như biểu thức~\eqref{eq:risk_integral}:
+\begin{equation}\label{eq:risk_integral}
+\rho(u, w, t_0) = \int_0^{d_{uw}} \hat{R}_\tau\!\left(p_u + \frac{s}{d_{uw}}(p_w - p_u),\; t_0 + \frac{s}{v}\right) ds.
+\end{equation}
+Tại mỗi kỷ nguyên lập lịch, thời gian khởi hành được lượng tử hóa thành các thùng rộng $d_B = 20$ để dựng sẵn bảng tra phơi nhiễm $X_{b,u,w}$ và mặt nạ vùng cấm $\mathrm{BAN}_{b,u,w}$ ($\mathrm{BAN}_{b,u,w} = 1$ nếu tồn tại điểm mẫu ngoài bán kính an toàn quanh depot $r_{\text{safe}} = 8{,}0$ có $\hat{R}_\tau > \theta_{\text{ban}}$, mặc định $\theta_{\text{ban}} = 0{,}8$).
+
+\subsection{Hàm mục tiêu \texorpdfstring{$J(\pi)$}{J(pi)}, chỉ số thực thi \texorpdfstring{$J_{\text{ref}}$}{Jref} và ràng buộc}
+Tại thời điểm tái lập kế hoạch $\tau$, các điểm đã bắt đầu phục vụ và chặng đang bay dở được đóng băng; mỗi UAV $k$ xuất phát từ nút trạng thái hiện tại $x_k$ (sẵn sàng tại thời điểm $t_k \ge \tau$) với pin còn lại $B_k$ và tải còn lại $Q_k$. Với tuyến phần dư $\pi_k = (i_1, \dots, i_L)$, thời điểm đến $a_j$, thời điểm bắt đầu phục vụ $\sigma_j = \max(a_j, e_{i_j}, r_{i_j})$, thời điểm rời đi $\text{dep}_j = \sigma_j + s_{i_j}$ và độ trễ mềm $\theta_j = \max(0, \sigma_j - \ell_{i_j})$ được cập nhật tuần tự. Đặt $\mathcal{U}$ là tập mục tiêu chưa được phục vụ, bài toán con tại kỷ nguyên $\tau$ tối thiểu hóa hàm mục tiêu~\eqref{eq:objective}:
+\begin{equation}\label{eq:objective}
+\min_{\pi}\; J(\pi) = w_d \sum_{k=1}^{K} D_k + w_r \sum_{k=1}^{K} \sum_{(u,w)\in\pi_k} \rho(u,w,t_{\text{dep}}) + w_\ell \sum_{k=1}^{K} \sum_{j\in\pi_k} \theta_j + w_u |\mathcal{U}|,
+\end{equation}
+với bộ trọng số chuẩn $(w_d, w_r, w_\ell, w_u) = (1{,}0;\; 5{,}0;\; 1{,}0;\; 300{,}0)$ thỏa năm ràng buộc cứng: \textbf{(C1)} tổng cự ly phần dư kể cả quay về depot $D_k \le B_k$; \textbf{(C2)} tổng nhu cầu còn lại $\sum_{i\in\pi_k} q_i \le Q_k$; \textbf{(C3)} mọi chặng hợp lệ $\mathrm{BAN}_{b,u,w} = 0$; \textbf{(C4)} thời điểm về depot $t_k^{\text{ret}} \le H$; \textbf{(C5)} mỗi mục tiêu phục vụ tối đa một lần.
+
+Để đánh giá công bằng mọi thuật toán trên chuỗi quỹ đạo thực tế sau khi kết thúc ngày bay (đặc biệt trong phân tích độ nhạy khi trọng số nội bộ $w_r$ thay đổi), báo cáo phân biệt $J_{\text{ref}}$ trong~\eqref{eq:jref} là chi phí thực thi cuối cùng được chấm trên trường \emph{truth} bằng cùng bộ trọng số tham chiếu cố định $(1{,}0;\; 5{,}0;\; 1{,}0;\; 300{,}0)$:
+\begin{equation}\label{eq:jref}
+J_{\text{ref}} = \sum_{k=1}^{K} D_k^{\text{real}} + 5{,}0 \sum \rho^{\text{real}} + \sum \theta_j^{\text{real}} + 300{,}0\,|\mathcal{U}^{\text{real}}|.
+\end{equation}
+Ngoài $J_{\text{ref}}$, bộ mô phỏng còn ghi nhận cự ly thực lọt vào vùng cấm do thay đổi đột ngột (\algname{ban\_dist}), số UAV cạn pin giữa đường ($n_{\text{lost}}$), số lần tái lập kế hoạch (\algname{replans}) và số lần thay đổi UAV phân công trên các mục tiêu chưa phục vụ (\algname{reassign}). Một tầng phản xạ an toàn tối thiểu (áp dụng đồng nhất cho mọi thuật toán) tự động hủy chặng kế tiếp nếu năng lượng thực còn lại không đủ để hoàn thành mục tiêu và quay về depot.
+
+\section{Kiến trúc Rolling-Horizon và Cơ chế Khởi động ấm}
+Khung điều phối vận hành theo vòng lặp khép kín (Hình~\ref{fig:rh_arch} và Thuật toán~\ref{alg:rolling}) gồm ba cơ chế phối hợp:
+\begin{enumerate}
+  \item \textbf{Lịch kích hoạt lai:} Bao gồm (i) mọi sự kiện trọng yếu (\algname{risk\_change}, \algname{battery\_drop}, \algname{deadline\_change}), (ii) sự kiện mục tiêu mới (\algname{new\_target}) được gộp theo giãn cách tối thiểu $\Delta_{\text{gap}} = 40{,}0$ để tránh tái lập liên tiếp gây gián đoạn, và (iii) các mốc chu kỳ đều $\Delta t = 100{,}0$ để cập nhật trường ngoại suy \emph{belief} ngay cả khi không có sự kiện rời rạc.
+  \item \textbf{Đóng băng nhân quả:} Trước mỗi mốc kích hoạt $\tau$, đội UAV dịch chuyển trên trường \emph{truth} tới $\tau$. Các điểm đang hoặc đã phục vụ bị khóa cố định; UAV đang trên đường tới điểm cam kết giữ nguyên đích đến hiện tại, chỉ phần đuôi chưa thực thi mới được đưa vào bài toán tái tối ưu.
+  \item \textbf{Khởi động ấm (\emph{Warm-Start}):} Thay vì xóa trắng toàn bộ tuyến cũ như giải lại từ đầu, bộ giải trích xuất các đoạn tuyến còn lại từ phương án trước làm nghiệm xuất phát. Nếu sự cố (như sụt pin hoặc vùng cấm mở rộng) làm phần cuối tuyến vi phạm ràng buộc cứng, cơ chế cắt đuôi loại bỏ dần các điểm từ cuối tuyến cho tới khi tuyến hợp lệ trở lại, rồi đẩy các điểm bị cắt cùng mục tiêu mới phát sinh vào tập chờ $\mathcal{U}$ để toán tử chèn tái phân bổ.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.85cm and 0.9cm,
+    box/.style={rectangle, rounded corners=4pt, draw=NavyPrimary, fill=SoftTint, thick, text width=3.4cm, align=center, minimum height=1.05cm, font=\scriptsize},
+    accent/.style={rectangle, rounded corners=4pt, draw=TealAccent, fill=white, thick, text width=3.5cm, align=center, minimum height=1.05cm, font=\scriptsize},
+    arr/.style={-{Stealth[length=2.3mm]}, thick, NavyPrimary}
+  ]
+    \node[box] (trig) {\textbf{1. Lịch kích hoạt lai}\\Sự kiện trọng yếu, \algname{new\_target} ($\Delta_{\text{gap}}=40$) \& chu kỳ $\Delta t=100$};
+    \node[box, right=of trig] (sim) {\textbf{2. Đẩy mô phỏng Truth}\\Thực thi bay thật đến $\tau$ \& đóng băng chặng cam kết};
+    \node[accent, right=of sim] (snap) {\textbf{3. Snapshot Belief}\\Ngoại suy tuyến tính $\hat{R}_\tau$, dựng bảng $X_{b,u,w}$ \& $\mathrm{BAN}_{b,u,w}$};
+    \node[accent, below=of snap] (warm) {\textbf{4. Warm-Start \& Cắt đuôi}\\Trích tuyến còn lại, cắt đuôi vi phạm (C1)--(C5), đẩy vào $\mathcal{U}$};
+    \node[box, left=of warm] (alns) {\textbf{5. Tối ưu ALNS Động}\\4 Destroy + 3 Repair + Bánh xe roulette + Tôi luyện};
+    \node[box, left=of alns] (plan) {\textbf{6. Cập nhật kế hoạch}\\Áp dụng lộ trình mới cho đội UAV, đếm \algname{reassign}};
+
+    \draw[arr] (trig) -- (sim);
+    \draw[arr] (sim) -- (snap);
+    \draw[arr] (snap) -- (warm);
+    \draw[arr] (warm) -- (alns);
+    \draw[arr] (alns) -- (plan);
+    \draw[arr] (plan) -- (trig);
+  \end{tikzpicture}
+  \caption{Sơ đồ vòng lặp điều phối khép kín của khung Rolling-Horizon ALNS khởi động ấm.}
+  \label{fig:rh_arch}
+\end{figure}
+
+\section{Thiết kế ALNS Động và Các Toán tử Destroy/Repair}
+Tại mỗi kỷ nguyên tái lập, ALNS (Thuật toán~\ref{alg:alns}) thực thi $N_{\text{iter}}$ vòng lặp ($150/250/400/600$ ứng với $n = 25/50/100/200$):
+\begin{itemize}
+  \item \textbf{4 toán tử phá hủy (Destroy):} (1) \algname{random} (gỡ ngẫu nhiên $q$ điểm); (2) \algname{worst} (gỡ có xác suất theo mức tiết kiệm chi phí biên với lũy thừa ngẫu nhiên hóa $p=3$); (3) \algname{related} (Shaw removal~\cite{shaw1998using}, gỡ cụm điểm tương đồng về khoảng cách, cửa sổ thời gian và tải); (4) \algname{risk} (chấm điểm rủi ro hiện tại $+ 2\times$ xu hướng tăng rủi ro trong 3 thùng kế tiếp $+ 0{,}02\times$ phơi nhiễm hai chặng kề).
+  \item \textbf{3 toán tử tái thiết (Repair):} Dùng hàm quét nhanh $\mathcal{O}(L)$ tính xấp xỉ $\Delta J$ (có xét lan truyền trễ) rồi xác thực chính xác trước khi nhận: (1) \algname{greedy} (chèn chi phí biên nhỏ nhất $< w_u$); (2) \algname{regret2} (chèn theo độ hối tiếc bậc 2); (3) \algname{riskprio} (ưu tiên điểm khẩn cấp nằm trong vùng rủi ro đang tăng theo $\text{urgency}\times(0{,}05 + R_{\text{now}} + 2\cdot\text{trend})$ với $\text{urgency} = (1 + \text{slack}/50)^{-1}$).
+  \item \textbf{Cơ chế thích nghi \& tôi luyện:} Trọng số chọn toán tử theo bánh xe roulette cập nhật sau mỗi phân đoạn $\text{segment} = 50$ vòng ($\rho = 0{,}1$, bộ điểm $\sigma = (33, 9, 3)$~\cite{ropke2006alns}). Nhiệt độ tôi luyện giảm mũ từ $T_0 = \frac{0{,}05\max(\text{cost}_0, 1)}{\ln 2}$ xuống $0{,}002\,T_0$.
+\end{itemize}
+
+\section{Mã giả thuật toán}
+
+\begin{algorithm}[htbp]
+\caption{Vòng lặp mô phỏng và tái lập kế hoạch Rolling-Horizon}
+\label{alg:rolling}
+\begin{algorithmic}[1]
+\Require Thể hiện $I$, Kịch bản $S$ (sự kiện $\mathcal{E}$, trường thực $R_{\text{truth}}$), Tham số $P$, Chân trời $T_{\text{end}}$, $\Delta_{\text{gap}}$, $\Delta t$
+\Ensure Chỉ số thực thi $(J_{\text{ref}}, \text{dist}, \text{risk}, \text{late}, \text{unserved}, \algname{ban\_dist}, \algname{replans}, \algname{reassign})$
+\State Khởi tạo $\text{Sim}(I, S, P)$ với $K$ UAV tại depot $p_0$, $t_k \gets 0$, $\text{bat}_k \gets B_0$, $\text{seq}_k \gets []$
+\State $\text{Triggers} \gets \text{BuildHybridTriggers}(\mathcal{E}, T_{\text{end}}, \Delta_{\text{gap}}, \Delta t)$ \Comment{bao gồm $t_0 = 0{,}0$}
+\State $\text{prev\_assign} \gets \emptyset$
+\For{$\text{idx}, \tau \in \text{enumerate}(\text{Triggers})$}
+  \State $\text{Sim.AdvanceTruth}(\tau)$ \Comment{thực thi bay thật và đóng băng chặng cam kết}
+  \State $\text{pb} \gets \text{BuildSnapshotProblem}(\text{Sim}, \tau, R_{\text{truth}}.\text{Belief}(\tau))$
+  \State $\text{init\_routes} \gets \text{ExtractWarmRoutes}(\text{Sim}, \text{pb})$
+  \State $\text{sol} \gets \text{WarmStartALNS}(\text{pb}, \text{init\_routes}, \text{iters}=N_{\text{iter}}(n), \text{seed}=\text{seed}\times 7919 + \text{idx})$
+  \State $\text{Sim.SetPlan}(\text{sol.routes})$
+  \State Cập nhật bộ đếm \algname{reassign} theo $\text{prev\_assign}$; $\text{prev\_assign} \gets \text{phân công hiện tại}$
+\EndFor
+\State $\text{Sim.AdvanceTruth}(T_{\text{end}} + 1{,}0)$
+\State \Return $\text{Sim.Metrics}()$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Thuật toán Warm-Start Adaptive Large Neighborhood Search}
+\label{alg:alns}
+\begin{algorithmic}[1]
+\Require Bài toán ảnh chụp $\text{pb}$, tuyến ấm $\text{init\_routes}$, ngân sách $N_{\text{iter}}$, cấu hình $\text{cfg} = (\mathcal{D}, \mathcal{R}, \sigma, \rho, q_{\text{lo}}, q_{\text{hi}})$
+\Ensure Nghiệm tốt nhất $\text{best}$
+\If{$\text{cfg.warm}$ \textbf{và} $\text{init\_routes} \neq \text{None}$}
+  \State $\text{cur} \gets \text{BuildAndTrimInfeasibleTails}(\text{pb}, \text{init\_routes})$
+\Else
+  \State $\text{cur} \gets \text{EmptySolution}(\text{pb})$
+\EndIf
+\State $\text{cur} \gets \text{RepairRegret2}(\text{pb}, \text{cur})$; \quad $\text{best} \gets \text{cur.Copy}()$
+\State Khởi tạo trọng số $w_d \gets 1$, $w_r \gets 1$; điểm tích lũy $s_d \gets 0$, $s_r \gets 0$
+\State $T \gets \max(10^{-9},\; 0{,}05 \max(\text{cur.cost}, 1{,}0)/\ln 2)$; \quad $\text{cool} \gets (0{,}002)^{1/N_{\text{iter}}}$
+\For{$\text{it} = 1$ \textbf{đến} $N_{\text{iter}}$}
+  \State Chọn ngẫu nhiên $d_i \sim \text{Roulette}(w_d)$, $r_j \sim \text{Roulette}(w_r)$
+  \State $q \gets \text{clamp}(\text{round}(\text{Uniform}(q_{\text{lo}}, q_{\text{hi}}) \cdot |\text{assigned}(\text{cur})|),\; 1,\; q_{\max})$
+  \State $\text{cand} \gets \text{cur.Copy}()$; \quad Áp dụng $d_i(\text{pb}, \text{cand}, q)$ rồi $r_j(\text{pb}, \text{cand})$
+  \State $\delta \gets \text{cand.cost} - \text{cur.cost}$
+  \If{$\text{cand.cost} < \text{best.cost}$}
+    \State $\text{best} \gets \text{cand.Copy}()$; $\text{cur} \gets \text{cand}$; $\text{sc} \gets \sigma_1$
+  \ElsIf{$\delta < 0$}
+    \State $\text{cur} \gets \text{cand}$; $\text{sc} \gets \sigma_2$
+  \ElsIf{$\delta > 0$ \textbf{và} $\text{Rand}() < \exp(-\delta / T)$}
+    \State $\text{cur} \gets \text{cand}$; $\text{sc} \gets \sigma_3$
+  \ElsIf{$|\delta| \le 10^{-9}$}
+    \State $\text{cur} \gets \text{cand}$; $\text{sc} \gets 0$
+  \EndIf
+  \State $s_d[d_i] \gets s_d[d_i] + \text{sc}$; \quad $s_r[r_j] \gets s_r[r_j] + \text{sc}$; \quad $T \gets T \cdot \text{cool}$
+  \If{$\text{it} \bmod \text{segment} = 0$}
+    \State Cập nhật $w_d, w_r$ với hệ số $\rho$; đặt lại $s_d, s_r \gets 0$
+  \EndIf
+\EndFor
+\State \Return $\text{best}$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Phân tích độ phức tạp và mở rộng đa mục tiêu Memetic NSGA-III}
+Vì mô hình chứa VRPTW tĩnh kinh điển làm trường hợp riêng ($\mathcal{H} = \emptyset$, $B \to \infty$, $r_i = 0\;\forall i$), bài toán thuộc lớp \textbf{NP-khó mạnh}~\cite{solomon1987algorithms,lenstra1981complexity}. Trong từng kỷ nguyên lập lịch, dựng bảng phơi nhiễm và mặt nạ cấm tốn $\mathcal{O}((n+K)^2 \cdot S)$, đánh giá chính xác một tuyến tốn $\mathcal{O}(L)$, quét chèn toàn tuyến tốn $\mathcal{O}(n)$, đưa độ phức tạp mỗi vòng ALNS với $q$ điểm gỡ bỏ về $\mathcal{O}(q \cdot n)$ (hoặc $\mathcal{O}(q^2 n)$ với \algname{regret2}), dẫn tới tổng chi phí $\mathcal{O}(N_{\text{iter}} \cdot q \cdot n)$ mỗi lần tái lập.
+
+Đối với tối ưu đa mục tiêu tĩnh $(\sum D_k,\; \sum \rho,\; \sum \theta_j + \tfrac{w_u}{w_\ell}|\mathcal{U}|)$, bên cạnh biến thể cơ sở NSGA-III mã hóa hoán vị và biến thể lưu trữ Pareto của ALNS đơn trọng số, chúng tôi thiết kế \textbf{NSGA-III memetic hướng tuyến}. Ở mỗi thế hệ, cá thể con được sinh bằng phép lai ghép bảo toàn một nửa số tuyến của cá thể cha kết hợp loại trùng từ cá thể mẹ, sau đó biến dị bằng một bước phá/sửa ALNS dưới bộ trọng số nhiễu ngẫu nhiên Dirichlet $(w_d, w_r, w_\ell)$ nhưng luôn định giá lại trên hàm mục tiêu gốc trước khi áp dụng sắp xếp không trội và cơ chế niching chuẩn hóa theo điểm tham chiếu Das--Dennis của Deb \& Jain (2014)~\cite{deb2014nsga3}.
+
+% ------------------------------------------------------------------------------
+% CHUONG 4
+% ------------------------------------------------------------------------------
+\chapter{Kết quả thực nghiệm và Phân tích chuyên sâu}\label{chap:experiments}
+
+\section{Thiết lập dữ liệu, môi trường phần cứng và ngân sách tính toán}
+Toàn bộ thực nghiệm được triển khai trên máy trạm trang bị vi xử lý \textbf{Intel Core i7-12700H} (20 luồng logic), \textbf{16~GB RAM} (15,7~GB khả dụng), hệ điều hành Windows 11 và Python 3.14.3, sử dụng hạt giống ngẫu nhiên cố định và kịch bản tất định theo bộ ba \texttt{(thể hiện, seed, cường độ)}.
+\begin{itemize}
+  \item \textbf{Tập dữ liệu chuẩn:}
+  \begin{itemize}
+    \item \emph{Solomon (12 thể hiện chính)~\cite{solomon1987algorithms}:} 4 thể hiện $n=25$ (\algname{C101}, \algname{C109}, \algname{R101}, \algname{RC101}), 4 thể hiện $n=50$ (\algname{C101}, \algname{C106}, \algname{R101}, \algname{RC101}) cắt từ $n$ khách đầu tiên, và 4 thể hiện đầy đủ $n=100$ (\algname{C101}, \algname{C109}, \algname{R101}, \algname{RC101}).
+    \item \emph{Gehring--Homberger (3 thể hiện lớn)~\cite{homberger1999two}:} \algname{C1\_2\_1}, \algname{R1\_2\_1}, \algname{RC1\_2\_1} cỡ $n=200$ (nhóm 1, $Q=200$, đặt cự ly pin $B=450$).
+    \item \emph{RescueNet~\cite{rahnemoonfar2023rescuenet}:} 5 mặt nạ phân đoạn thiệt hại tập test (\algname{10801}, \algname{10807}, \algname{10917}, \algname{11358}, \algname{14898}) ánh xạ thành lớp nền rủi ro tĩnh $50\times 50$ kết hợp động lực học trên \algname{RC101\_050}.
+  \end{itemize}
+  \item \textbf{Tham số mặc định:} Trọng số $(w_d, w_r, w_\ell, w_u) = (1{,}0;\; 5{,}0;\; 1{,}0;\; 300{,}0)$, pin $B=300$ (Solomon), ngưỡng cấm $\theta_{\text{ban}}=0{,}8$, bán kính an toàn quanh depot $r_{\text{safe}}=8{,}0$, tỷ lệ mục tiêu xuất hiện trực tuyến $0{,}3$, giãn cách tái lập $\Delta_{\text{gap}}=40{,}0$, chu kỳ $\Delta t = 100{,}0$. Ngân sách ALNS mỗi lần giải là $150/250/400/600$ vòng ứng với $n=25/50/100/200$; thuật toán tĩnh \algname{alns\_static} và biến thể không rolling-horizon \algname{dyn\_no\_rolling} được cấp ngân sách gấp $3\times$ ở lần giải duy nhất tại $t=0$.
+  \item \textbf{Tổng khối lượng thử nghiệm:} 1.200 lượt chính Solomon (5 thuật toán $\times$ 12 thể hiện $\times$ 20 seed) + 400 lượt loại bỏ mới (+80 lượt đối chứng) + 576 lượt độ nhạy ($n \le 50$) + 75 lượt lớn ($n=200$, 5 thuật toán) + 135 lượt độ nhạy lớn ($n=200$) + 90 lượt đa mục tiêu tĩnh (3 thuật toán $\times$ 3 thể hiện $\times$ 10 seed) + 75 lượt RescueNet + 1.728 lượt phân bổ tái lập Pu et al.\ (2026) chế độ đầy đủ (819 lượt đơn loại + 909 lượt đa loại). Kiểm tra toàn vẹn dữ liệu tự động xác nhận \textbf{0 lượt thiếu, 0 dòng trùng, 0 giá trị NaN, 0 lỗi}.
+\end{itemize}
+
+\section{Hiệu năng trên tập nhỏ và Phân tích hội tụ ALNS}
+Trên 6 thể hiện Solomon nhỏ ($n \in \{25, 50\} \times 5$ seed), chiến lược giải lại theo sự kiện \algname{resolve} đạt $J_{\text{ref}}$ thấp hơn ở 5/6 thể hiện so với \algname{alns\_static} và \algname{greedy} (ví dụ \algname{C101\_050}: $2557 \to 1542 \to 1496$; \algname{R101\_050}: $5031 \to 3793 \to 3318$). Ngược lại, \algname{greedy} chạy dưới $0{,}25\,\text{s}$ nhưng bỏ sót nhiều điểm trên các thể hiện cửa sổ thời gian hẹp (\algname{R101\_025}: bỏ sót trung bình $7{,}4/25$ điểm).
+
+Từ đường hội tụ tĩnh 1.000 vòng tại $t=0$ (Hình~\ref{fig:convergence}), các ngưỡng $150/250/400/600$ vòng đạt độ lệch dưới $\sim 1\%$ so với mốc 1.000 vòng ở $n \le 50$ và dưới $\sim 4\%$ ở $n=200$, tạo cân bằng hợp lý giữa chất lượng nghiệm và thời gian phản hồi trực tuyến.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{convergence.png}
+\caption{Đường hội tụ chuẩn hóa của ALNS tại thời điểm $t = 0$ trên \algname{C101\_050}, \algname{R101\_050} và \algname{RC101\_100}.}
+\label{fig:convergence}
+\end{figure}
+
+\section{Kết quả chính trên Solomon (1.200 lượt chạy) và Kiểm định thống kê hai cấp}
+
+\subsection{So sánh 5 thuật toán (đối chứng \texorpdfstring{\algname{resolve\_periodic}}{resolve\_periodic})}
+Để loại trừ hoàn toàn nghi vấn lợi thế đến từ tần suất lập lịch cao hơn của chu kỳ $\Delta t = 100{,}0$, chúng tôi bổ sung trực tiếp \algname{resolve\_periodic} (giải lại từ đầu ở đúng mọi mốc kích hoạt của \algname{alns\_dynamic}) vào bộ chuẩn chính. Bảng~\ref{tab:solomon_main} và Hình~\ref{fig:boxplot} tóm tắt kết quả trên 240 lượt/thuật toán (cường độ sự kiện trung bình \algname{med}).
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp hiệu năng 5 thuật toán trên bộ chuẩn Solomon ($n=25$--$100$, 240 lượt/thuật toán).}
+\label{tab:solomon_main}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+Thuật toán & $J_{\text{ref}}$ TB & Độ lệch chuẩn & Tốt nhất & Quãng đường TB & Rủi ro TB & Trễ TB & Bỏ sót TB & \algname{ban\_dist} TB & \algname{replans} TB & \algname{reassign} TB & Thời gian lập KH (s) \\
+\midrule
+\algname{greedy} & 3980,65 & 2749,4 & 410,6 & 980,3 & 116,8 & 705,3 & 5,70 & 6,32 & 7,05 & 2,43 & 0,24 \\
+\algname{alns\_static} & 2947,22 & 2091,7 & 308,5 & 835,1 & 107,3 & 491,8 & 3,61 & 6,09 & 7,05 & 2,37 & 1,77 \\
+\algname{resolve} & 2472,28 & 1579,5 & 290,7 & 838,1 & 116,3 & 391,6 & 2,20 & 8,07 & 12,78 & 139,95 & 4,48 \\
+\algname{resolve\_periodic} & 2536,31 & 1586,9 & 290,7 & 863,4 & 124,5 & 396,7 & 2,18 & 9,50 & 18,40 & 172,55 & 15,44 \\
+\textbf{\algname{alns\_dynamic}} & \textbf{2201,00} & \textbf{1475,8} & \textbf{290,7} & \textbf{774,8} & \textbf{104,8} & \textbf{392,0} & \textbf{1,70} & \textbf{7,44} & \textbf{18,40} & \textbf{60,33} & \textbf{4,79} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Một phát hiện then chốt từ Bảng~\ref{tab:solomon_main} là \algname{resolve\_periodic} tuy có cùng số lần tái lập ($18{,}40$) với \algname{alns\_dynamic}, nhưng chi phí $J_{\text{ref}}$ chẳng những không giảm mà còn \textbf{xấu hơn \algname{resolve}} ($2536{,}31$ so với $2472{,}28$), số lần điều chuyển vọt lên $172{,}55$ và thời gian lập kế hoạch tăng hơn 3 lần ($15{,}44\,\text{s}$ so với $4{,}79\,\text{s}$ của \algname{alns\_dynamic}). Nguyên nhân là vì giải lại từ đầu ở mỗi mốc chu kỳ làm xáo trộn cấu trúc tuyến đang ổn định dưới một ngân sách cố định, trong khi \algname{warm-start} tận dụng nghiệm cũ khả thi nên vừa đạt nghiệm tốt nhất vừa chạy nhanh hơn $3{,}2\times$. Phân tách theo quy mô cho thấy lợi thế của \algname{alns\_dynamic} mở rộng theo kích thước bài toán: tại $n=25$, $J_{\text{ref}}$ giảm từ $1746$ (\algname{greedy}) $\to$ $1466$ (\algname{alns\_static}) $\to$ $1412$ (\algname{resolve}) / $1438$ (\algname{resolve\_periodic}) $\to$ \textbf{1239}; tại $n=50$, từ $3174 \to 2353 \to 2079 / 2130 \to \mathbf{1856}$; và tại $n=100$, từ $7022 \to 5023 \to 3925 / 4040 \to \mathbf{3509}$. Trong toàn bộ 1.200 lượt chạy, số UAV cạn pin giữa đường là $n_{\text{lost}} = 0$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{boxplot_main.png}
+\caption{Phân phối chi phí tham chiếu $J_{\text{ref}}$ theo quy mô khách hàng trên bộ chuẩn Solomon.}
+\label{fig:boxplot}
+\end{figure}
+
+\subsection{Kiểm định thống kê hai cấp (Cấp lượt chạy \texorpdfstring{$N=240$}{N=240} và Cấp thể hiện độc lập \texorpdfstring{$N=12$}{N=12})}
+Để tránh sai lệch \emph{pseudoreplication} khi coi các hạt giống khác nhau trên cùng thể hiện là hoàn toàn độc lập, Bảng~\ref{tab:stats} trình bày song song kiểm định ở \textbf{cấp thể hiện độc lập ($N = 12$)} theo đúng khuyến nghị của Dem\v{s}ar (2006)~\cite{demsar2006statistical} (lấy trung bình 20 seed cho mỗi thể hiện) và \textbf{cấp lượt chạy ghép cặp ($N = 240$)}:
+\begin{itemize}
+  \item \textbf{Cấp thể hiện độc lập ($N=12$):} Kiểm định Friedman cho $\chi^2 = 42{,}67$ ($p = 1{,}21 \times 10^{-8}$), thứ hạng trung bình đạt \textbf{\algname{alns\_dynamic} = 1,00}, \algname{resolve} = 2,33, \algname{resolve\_periodic} = 3,00, \algname{alns\_static} = 3,67, \algname{greedy} = 5,00. \textbf{\algname{alns\_dynamic} đứng hạng nhất trên toàn bộ $12/12$ thể hiện} trước cả 4 đối thủ (Wilcoxon--Holm $p_{\text{Holm}} = 0{,}00195$, tương quan nhị phân hạng $r = 1{,}00$).
+  \item \textbf{Cấp lượt chạy ghép cặp ($N=240$):} Friedman cho $\chi^2 = 557{,}60$ ($p = 2{,}33 \times 10^{-119}$), thứ hạng trung bình \algname{alns\_dynamic} = 1,50 so với 2,49 (\algname{resolve}), 2,81 (\algname{resolve\_periodic}), 3,46 (\algname{alns\_static}) và 4,73 (\algname{greedy}).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Kiểm định hậu nghiệm Wilcoxon có hiệu chỉnh Holm ($p_{\text{Holm}}$) và cỡ hiệu ứng ở hai cấp độ tổng hợp.}
+\label{tab:stats}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Đối thủ so với \algname{alns\_dynamic} & Giảm tương đối (\%) & $p_{\text{Holm}}$ ($N=12$) & Thắng ($N=12$) & $p_{\text{Holm}}$ ($N=240$) & Thắng ($N=240$) & $A_{12}$ ($N=240$) & Cliff's $\delta$ ($N=240$) \\
+\midrule
+\algname{greedy} & \textbf{44,7\%} & $1{,}95 \times 10^{-3}$ & \textbf{12/12} & $8{,}24 \times 10^{-40}$ & 234/240 & 0,703 & $-0{,}405$ \\
+\algname{alns\_static} & \textbf{25,3\%} & $1{,}95 \times 10^{-3}$ & \textbf{12/12} & $2{,}98 \times 10^{-34}$ & 217/240 & 0,600 & $-0{,}200$ \\
+\algname{resolve} & \textbf{11,0\%} & $1{,}95 \times 10^{-3}$ & \textbf{12/12} & $6{,}92 \times 10^{-23}$ & 183/240 & 0,554 & $-0{,}108$ \\
+\algname{resolve\_periodic} & \textbf{13,2\%} & $1{,}95 \times 10^{-3}$ & \textbf{12/12} & $1{,}65 \times 10^{-27}$ & 195/240 & 0,569 & $-0{,}138$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Mở rộng quy mô lớn: Gehring--Homberger 200 khách (75 lượt chạy)}
+Trên 3 thể hiện \algname{C1\_2\_1}, \algname{R1\_2\_1}, \algname{RC1\_2\_1} ($n=200$, $B=450$, 5 seed), kết quả tổng hợp 5 thuật toán được trình bày trong Bảng~\ref{tab:homberger}.
+
+\begin{table}[htbp]
+\centering
+\caption{Hiệu năng 5 thuật toán trên tập Gehring--Homberger 200 khách (15 lượt/thuật toán).}
+\label{tab:homberger}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Thuật toán & $J_{\text{ref}}$ TB & Quãng đường TB & Rủi ro TB & Trễ TB & Bỏ sót TB & \algname{ban\_dist} TB & \algname{replans} TB & Thời gian lập KH (s) & Thời gian thực (s) \\
+\midrule
+\algname{greedy} & 10714,93 & 5647,65 & 233,99 & 3597,31 & 1,00 & 15,44 & 11,80 & 2,26 & 2,38 \\
+\algname{alns\_static} & 6913,23 & 4550,34 & 190,31 & 1391,36 & 0,07 & 12,16 & 11,80 & 25,84 & 25,98 \\
+\algname{resolve} & 6013,96 & 4337,13 & 211,20 & 600,84 & 0,07 & 20,02 & 16,53 & 63,54 & 63,67 \\
+\algname{resolve\_periodic} & 6383,90 & 4539,40 & 237,63 & 636,35 & 0,07 & 27,03 & 23,47 & 179,92 & 180,37 \\
+\textbf{\algname{alns\_dynamic}} & \textbf{5840,42} & \textbf{4220,27} & 214,87 & \textbf{525,79} & 0,07 & 18,69 & 23,47 & 67,70 & 67,84 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\algname{alns\_dynamic} cải thiện \textbf{45,5\%} so với \algname{greedy} ($p_{\text{Holm}} = 2{,}44 \times 10^{-4}$, thắng 15/15) và \textbf{15,5\%} so với \algname{alns\_static} ($p_{\text{Holm}} = 2{,}44 \times 10^{-4}$, thắng 15/15). Đặc biệt, khi đối đầu với \algname{resolve\_periodic} ở đúng cùng số lần tái lập ($23{,}47$), \algname{alns\_dynamic} giảm \textbf{8,51\%} chi phí ($p_{\text{Holm}} = 3{,}66 \times 10^{-4}$, thắng \textbf{14/15} lượt) đồng thời \textbf{nhanh hơn 2,66 lần} về thời gian thực ($67{,}84\,\text{s}$ so với $180{,}37\,\text{s}$), và giảm số lần điều chuyển từ $716{,}2$ xuống $375{,}2$. So với \algname{resolve} theo sự kiện, mức giảm 2,89\% (thắng 8/15 lượt, $p_{\text{Holm}} = 0{,}208$) chưa đạt ý nghĩa thống kê ở cỡ mẫu 5 seed.
+
+\section{Nghiên cứu loại bỏ thành phần (Ablation Study --- 480 lượt)}
+Nghiên cứu loại bỏ từng thành phần được thực hiện trên 4 thể hiện Solomon ($n \le 50 \times 20$ seed = 80 lượt/biến thể; Bảng~\ref{tab:ablation}, Hình~\ref{fig:ablation}).
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả loại bỏ thành phần thuật toán ($n \le 50$, 80 lượt/biến thể).}
+\label{tab:ablation}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Biến thể & $J_{\text{ref}}$ TB & Độ lệch chuẩn & Quãng đường TB & Rủi ro TB & Trễ TB & Bỏ sót TB & $\Delta$ so với bản đầy đủ \\
+\midrule
+\algname{dyn\_no\_riskrem} & 1561 & 683,7 & 515,2 & 70,75 & 271,7 & 1,40 & $-0{,}39\%$ \\
+\textbf{\algname{alns\_dynamic}} \emph{(đầy đủ)} & \textbf{1567} & \textbf{722,4} & \textbf{503,6} & \textbf{70,25} & \textbf{258,0} & \textbf{1,51} & \textbf{0,00\%} \\
+\algname{dyn\_no\_riskprio} & 1570 & 709,0 & 507,8 & 71,32 & 259,3 & 1,49 & $+0{,}20\%$ \\
+\algname{dyn\_no\_warm} & 1734 & 731,4 & 553,8 & 80,58 & 263,6 & 1,71 & \textbf{+10,69\%} \\
+\algname{resolve\_periodic} & 1767 & 763,2 & 560,6 & 80,59 & 252,1 & 1,84 & \textbf{+12,78\%} \\
+\algname{dyn\_no\_rolling} & 1884 & 961,4 & 529,2 & 71,09 & 309,8 & 2,30 & \textbf{+20,28\%} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{ablation.png}
+\caption{Ảnh hưởng khi loại bỏ từng thành phần đối với chi phí tham chiếu trung bình $J_{\text{ref}}$.}
+\label{fig:ablation}
+\end{figure}
+
+Kết quả Bảng~\ref{tab:ablation} chứng minh \textbf{kiến trúc rolling-horizon ($+20{,}28\%$)} và \textbf{khởi động ấm ($+10{,}69\%$)} là hai động lực cốt lõi tạo nên mức cải thiện hiệu năng. Ngược lại, bỏ \algname{riskprio} ($+0{,}20\%$) hay \algname{risk} removal ($-0{,}39\%$) nằm trong dao động sai số chuẩn, cho thấy khi hàm đánh giá tuyến đã lượng hóa trực tiếp phơi nhiễm $w_r\rho$ và áp đặt vùng cấm cứng $\mathrm{BAN}$, các toán tử phá/sửa tổng quát đã đủ dẫn hướng tránh vùng nguy hiểm mà không cần heuristic rủi ro cục bộ.
+
+\section{Phân tích độ nhạy tham số}
+\begin{itemize}
+  \item \textbf{Quy mô $n \le 50$ (576 lượt, Hình~\ref{fig:sensitivity}):} Ngưỡng cấm $\theta_{\text{ban}}$ có độ nhạy cao nhất: siết từ $0{,}9 \to 0{,}6$ khiến $J_{\text{ref}}$ tăng vọt từ $1378 \to 2279$ (điểm bỏ sót tăng từ $1{,}17 \to 3{,}25$). Trọng số rủi ro $w_r$ tạo đường cong chữ U nhẹ, tối ưu quanh $5{,}0$--$10{,}0$ ($1515$--$1524$), trong khi tăng lên $20{,}0$ đẩy $J_{\text{ref}}$ lên $1917$ do UAV bỏ mục tiêu ($2{,}92$) thay vì bay qua vùng rủi ro trung bình. Cường độ sự kiện tăng từ \algname{low} $\to$ \algname{med} $\to$ \algname{high} làm $J_{\text{ref}}$ tăng đơn điệu $1322 \to 1515 \to 1563$, còn $\Delta t \in [50, 400]$, $q_{\text{hi}} \in [0{,}1, 0{,}4]$ và hệ số vòng lặp biến thiên dưới 5\%.
+  \item \textbf{Quy mô $n = 200$ (135 lượt):} Tăng $\theta_{\text{ban}}$ từ $0{,}6 \to 0{,}9$ giảm $J_{\text{ref}}$ từ $6529 \to 5555$ (nhất quán với $n \le 50$). Tuy nhiên, tăng $w_r$ từ $0 \to 20$ làm $J_{\text{ref}}$ tăng đều $5733 \to 6554$: phơi nhiễm rủi ro giảm $251 \to 170$ nhưng độ trễ bùng phát $368 \to 1054$ vì các đoạn bay vòng gây trễ dây chuyền.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{sensitivity.png}
+\caption{Phân tích độ nhạy đa tham số của Dynamic ALNS trên quy mô $n \le 50$.}
+\label{fig:sensitivity}
+\end{figure}
+
+\section{So sánh đa mục tiêu công bằng: NSGA-III thuần, ALNS Archive và NSGA-III Memetic}
+Để tránh phép so sánh thiên lệch giữa tiến hóa hoán vị thuần túy và bộ giải hướng tuyến, chúng tôi đánh giá đối đầu 3 phương pháp dưới cùng ngân sách đúng \textbf{930 lượt đánh giá} ($\text{pop} = 30, \text{gens} = 30$) trên bài toán 3 mục tiêu tĩnh $(\sum D_k,\; \sum \rho,\; \sum \theta_j + \tfrac{w_u}{w_\ell}|\mathcal{U}|)$ tại 3 thể hiện (\algname{R101\_025}, \algname{RC101\_025}, \algname{C101\_050}) $\times$ 10 seed = 30 cặp (Bảng~\ref{tab:mo}).
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh 3 phương pháp đa mục tiêu tĩnh với ngân sách đồng nhất 930 đánh giá (30 cặp).}
+\label{tab:mo}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Phương pháp & Hypervolume (HV) TB & IGD TB & Số điểm Pareto TB & Thời gian TB (s) & Thắng HV (vs đối thủ) & Wilcoxon $p$ \\
+\midrule
+\algname{nsga3} (hoán vị thuần) & $1{,}02 \times 10^8$ & 1739,52 & 26,2 & 1,24 & --- & --- \\
+\algname{alns\_archive} & $2{,}83 \times 10^8$ & 483,82 & \textbf{29,9} & \textbf{0,80} & 20/30 vs \algname{nsga3} & $3{,}48 \times 10^{-3}$ \\
+\textbf{\algname{nsga3\_memetic}} \emph{(hướng tuyến)} & $\mathbf{3{,}23 \times 10^8}$ & \textbf{276,07} & 27,0 & 1,82 & \textbf{29/30 vs \algname{alns\_archive}} / \textbf{22/30 vs \algname{nsga3}} & $\mathbf{5{,}59 \times 10^{-9}}$ / $\mathbf{3{,}13 \times 10^{-4}}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Kết quả Bảng~\ref{tab:mo} làm sáng tỏ rõ rệt sự đánh đổi kiến trúc: bản \algname{nsga3} hoán vị thuần túy thua kém đáng kể do bộ giải mã tham lam không nắm bắt được cấu trúc VRPTW; khi được trang bị phép lai tuyến và toán tử phá/sửa theo trọng số Dirichlet ngẫu nhiên, \algname{nsga3\_memetic} vượt trội \algname{alns\_archive} ở \textbf{29/30} cặp đối đầu ($p = 5{,}59 \times 10^{-9}$), giảm IGD gần một nửa ($276{,}07$ so với $483{,}82$) nhờ cơ chế duy trì điểm tham chiếu Das--Dennis phủ rộng toàn mặt Pareto thay vì chỉ bám quanh một quỹ đạo đơn trọng số. Ngược lại, \algname{alns\_archive} nhanh hơn \textbf{2,26 lần} ($0{,}80\,\text{s}$ so với $1{,}82\,\text{s}$), lý giải hợp lý lựa chọn sử dụng ALNS đơn mục tiêu trong vòng lặp tái lập trực tuyến khi đòi hỏi tốc độ phản hồi cao.
+
+\section{Tái lập độc lập và Phân tích giới hạn phương pháp Pu et al.\ (2026)}
+Do phương pháp phân bổ hai tầng của Pu et al.\ (2026)~\cite{pu2026dynamic} giải lớp bài toán open-TSP không ràng buộc cửa sổ thời gian và vùng cấm bay, phần này thực hiện \textbf{tái lập độc lập ở quy mô đầy đủ 9 bậc kích thước} (20--400 tác vụ $\times$ 10 lần chạy) nhằm thẩm định tính tái lập của các kết luận gốc (Bảng~\ref{tab:pu_repro}, Hình~\ref{fig:pu_single}--\ref{fig:pu_dynamic}).
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp tái lập Pu et al.\ (2026) chế độ đầy đủ tại quy mô $n=400$ và xu hướng 9 quy mô (20--400).}
+\label{tab:pu_repro}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrcrl@{}}
+\toprule
+Bài toán (Số lượt) & Thuật toán & Chi phí Eq.\ (14) $n=400$ (Bài / Tái lập) & Hạng ($n=400$) & Thời gian $n=400$ (s) & Nhận xét qua toàn bộ 9 quy mô \\
+\midrule
+Bảng 4: 1 loại task (819) & \textbf{OUR (\algname{3D-SOM+Đấu giá})} & 1736,7 / \textbf{1673,1} & \textbf{1} & 18,28 & Thắng \textbf{6/9} quy mô; vượt 9 benchmark TB 24,6\% (bài báo 33,9\%) \\
+Bảng 4: 1 loại task (819) & \textbf{KCA (\algname{K-means+Đấu giá})} & 2159,7 / 1685,7 & 2 & 14,57 & Thắng \textbf{3/9} quy mô; chỉ kém OUR TB $+0{,}5\%$ \\
+Bảng 4: 1 loại task (819) & \textbf{3D-SOM} & 1926,0 / 1722,6 & 3 & 2,90 & Kém OUR TB $+4{,}3\%$ \\
+\midrule
+Bảng 5: Nhiều loại task (909) & \textbf{KCA (\algname{K-means+Đấu giá})} & 3882,6 / \textbf{2679,6} & \textbf{1} & 6,45 & \textbf{Thắng cả 9/9 quy mô} (rẻ hơn OUR TB \textbf{$-15{,}1\%$}) \\
+Bảng 5: Nhiều loại task (909) & \textbf{OUR-a0 ($\alpha = 0$, đối chứng)} & --- / 2682,8 & \emph{(đối chứng)} & 9,55 & Rẻ hơn \algname{OUR ($\alpha=3$)} TB \textbf{$-14{,}8\%$} \\
+Bảng 5: Nhiều loại task (909) & \textbf{DQN} & 5856,5 / 3242,6 & 2 & 16,60 & Xếp trên OUR ở $n=400$ khi 3D-SOM mất cân bằng \\
+Bảng 5: Nhiều loại task (909) & \textbf{OUR ($\alpha = 3$)} & 2805,4 / 3301,4 & 3 & 10,98 & Giảm TB 13,8\% (bài 32,9\%) do 2/5 UAV ``neuron chết'' \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\linewidth]{paper_repro/full/alloc_single.png}
+\caption{So sánh chi phí phân bổ 1 loại tác vụ trên 9 quy mô (Pu et al., Bảng~4).}
+\label{fig:pu_single}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\linewidth]{paper_repro/full/alloc_multi.png}
+\caption{So sánh chi phí phân bổ nhiều loại tác vụ trên 9 quy mô (Pu et al., Bảng~5 đầy đủ).}
+\label{fig:pu_multi}
+\end{figure}
+
+Ba phát hiện định lượng rút ra từ quá trình tái lập gồm: (1) Ở phân cụm 3D-SOM (Bảng~1 \& 2 của~\cite{pu2026dynamic}), khi $\alpha = 3$, cả 10 lần chạy đều xuất hiện 2/5 UAV nhận 0 tác vụ (``neuron chết''), làm \algname{OUR} mất lợi thế trên toàn bộ 9/9 quy mô bài toán đa loại (Hình~\ref{fig:pu_multi}), trong khi tắt phân biệt loại (\algname{OUR-a0}) hoặc dùng \algname{KCA} đều cho nghiệm tốt hơn rõ rệt; (2) Ở tầng dự báo cung--cầu (Bảng~7 của~\cite{pu2026dynamic}), tối ưu siêu tham số RBF-MKELM trực tiếp trên tập huấn luyện gây quá khớp cực đoan ($\text{MSE} \approx 1{,}5 \times 10^7$), và sau khi sửa bằng đánh giá \emph{holdout} ($\text{MSE} = 5{,}92$), mô hình chỉ tương đương \algname{RBF} ($5{,}05$), \algname{ELM} ($4{,}56$) và kém \algname{RF} ($3{,}94$); (3) Ở mô phỏng động (Hình~\ref{fig:pu_dynamic}), sự cân bằng tải chặt chẽ qua đấu giá khiến cả 5 UAV sụt dưới ngưỡng 20\% pin gần như cùng lúc tại bước $t = 289$--$293$, gây khoảng trống dịch vụ $\sim 80$ bước liên tiếp.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{paper_repro/full/dynamic_frames.png}
+\caption{Diễn biến mô phỏng động tái lập Hình~14 của Pu et al.\ (2026) cho thấy cạn pin đồng loạt tại $t = 289$--$293$.}
+\label{fig:pu_dynamic}
+\end{figure}
+
+\section{Case Study: Kịch bản Thiệt hại Thực tế RescueNet}
+Trên 5 mặt nạ phân đoạn tập test của RescueNet~\cite{rahnemoonfar2023rescuenet} ánh xạ sang lưới rủi ro tĩnh $50\times 50$ kết hợp \algname{RC101\_050} (7 UAV, 3 seed), mặt nạ \algname{10801} suy biến do vùng đổ nát bao quanh depot (khiến 42/50 điểm bất khả thi với mọi thuật toán) được tách riêng khỏi thống kê. Kết quả tổng hợp và phân tách theo từng mặt nạ trên 4 mặt nạ hợp lệ (60 lượt chạy) được trình bày ở Bảng~\ref{tab:rescuenet_agg} và Bảng~\ref{tab:rescuenet_mask}.
+
+\begin{table}[htbp]
+\centering
+\caption{Hiệu năng trung bình 5 thuật toán trên 4 mặt nạ RescueNet hợp lệ (12 lượt/thuật toán).}
+\label{tab:rescuenet_agg}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Thuật toán & $J_{\text{ref}}$ TB & Quãng đường TB & Rủi ro TB & Trễ TB & Bỏ sót TB & \algname{ban\_dist} TB & $n_{\text{lost}}$ \\
+\midrule
+\algname{greedy} & 8420,8 & 553,9 & 194,5 & 294,4 & 22,0 & 11,1 & 0,0 \\
+\algname{alns\_static} & 6547,9 & 720,7 & 268,8 & 333,1 & 13,8 & 15,0 & 0,0 \\
+\algname{resolve} & 5467,4 & 834,5 & 317,3 & 421,5 & 8,8 & 22,1 & 0,0 \\
+\textbf{\algname{resolve\_periodic}} & \textbf{5441,6} & 826,0 & 314,1 & 419,9 & \textbf{8,8} & 20,7 & \textbf{0,0} \\
+\algname{alns\_dynamic} & 5566,3 & 796,2 & 304,2 & 374,2 & 9,6 & 23,2 & 0,0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Chi phí $J_{\text{ref}}$ trung bình theo từng mặt nạ RescueNet hợp lệ (3 seed/mặt nạ).}
+\label{tab:rescuenet_mask}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+Mặt nạ & \algname{greedy} & \algname{alns\_static} & \algname{resolve} & \algname{resolve\_periodic} & \algname{alns\_dynamic} & Thuật toán tốt nhất \\
+\midrule
+\algname{10807} & 7764,9 & 6893,2 & 6289,1 & 6234,2 & \textbf{6141,1} & \algname{alns\_dynamic} \\
+\algname{10917} & 7426,6 & 6262,9 & 5281,4 & \textbf{5217,6} & 5265,7 & \algname{resolve\_periodic} (\algname{alns\_dynamic} thắng \algname{resolve}) \\
+\algname{11358} & 10655,4 & 7707,6 & 5771,4 & \textbf{5763,9} & 6479,8 & \algname{resolve\_periodic} \\
+\algname{14898} & 7836,2 & 5327,8 & 4527,7 & 4550,5 & \textbf{4378,5} & \algname{alns\_dynamic} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Phân tách theo từng mặt nạ (Bảng~\ref{tab:rescuenet_mask}) lý giải hoàn chỉnh cơ chế hoạt động: \algname{alns\_dynamic} vượt \algname{resolve} trên \textbf{3/4 mặt nạ} (\algname{10807}, \algname{10917}, \algname{14898}) và xếp hạng nhất tuyệt đối trên \algname{10807} và \algname{14898}. Tuy nhiên, trên mặt nạ \algname{11358}, vùng ngập/đổ nát tĩnh chia cắt mạnh bản đồ khiến cấu trúc tuyến khởi tạo sớm bị lỗi thời nặng; lúc này quán tính giữ tuyến của \algname{warm-start} làm \algname{alns\_dynamic} phục vụ ít điểm hơn cục bộ ($J = 6479{,}8$ so với $5771{,}4$ của \algname{resolve}), kéo trung bình cộng 4 mặt nạ nhỉnh hơn \algname{resolve} ($+1{,}8\%$). Đây là một giới hạn biên thực chất của khởi động ấm khi nền địa hình tĩnh bị phân mảnh cực đoan.
+
+Hình~\ref{fig:case_study} trực quan hóa kịch bản mặt nạ \algname{10917} ($\text{seed}=1$) ngay trước và sau sự kiện \algname{risk\_change} ($t = 62{,}04$). Khi tâm nguy hiểm mới xuất hiện tại $(58,\, 78)$ mở rộng vùng cấm phía đông bắc, \algname{alns\_dynamic} giữ lại cụm phía tây ổn định và tái phân bổ tuyến xanh lam sang cụm mục tiêu phía nam, phục vụ \textbf{42/50 mục tiêu} ($\text{unserved} = 8$, $J = 5490{,}93$) so với $40/50$ của \algname{alns\_static} ($J = 6252{,}63$). Lưu ý rằng \algname{ban\_dist} của \algname{alns\_dynamic} trên kịch bản này là $24{,}44$ --- \textbf{thấp hơn đáng kể so với \algname{resolve} ($42{,}95$) và \algname{resolve\_periodic} ($35{,}24$)} cùng phục vụ 41 điểm ($J = 5462{,}71$ và $5372{,}26$), và chỉ cao hơn \algname{alns\_static} ($13{,}40$) vì bản tĩnh bỏ hẳn 2 mục tiêu nằm sát rìa hành lang nguy hiểm động.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{case_study.png}
+\caption{Minh họa lộ trình UAV trước và sau khi trường rủi ro biến đổi trên mặt nạ RescueNet \algname{10917} ($\text{seed}=1$).}
+\label{fig:case_study}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+% CHUONG 5
+% ------------------------------------------------------------------------------
+\chapter{Thảo luận, Khó khăn kỹ thuật và Tính hợp lệ}\label{chap:discussion}
+
+\section{Ý nghĩa thực tiễn và Các phát hiện ngoài kỳ vọng}
+Qua tổng cộng hơn 2.400 lượt mô phỏng dVRPTW có kiểm soát trên chuẩn Solomon, Gehring--Homberger và RescueNet cùng 1.728 lượt phân bổ tái lập Pu et al.\ (2026), nghiên cứu rút ra các đóng góp và phát hiện ngoài kỳ vọng sau:
+\begin{enumerate}
+  \item \textbf{Loại trừ nghi vấn về bất đối xứng tần suất tái lập:} Thử nghiệm đối chứng \algname{resolve\_periodic} chứng minh chỉ riêng việc tăng số lần tái lập theo chu kỳ mà không giữ nghiệm cũ (\emph{warm-start}) khiến chi phí xấu đi \textbf{13,2\%} trên Solomon (và \textbf{8,51\%} trên 200 khách, thua 14/15 lượt) trong khi tốn thời gian tính toán gấp $2{,}7$--$3{,}2$ lần. Hiệu năng vượt trội đến từ sự cộng hưởng giữa \textbf{cập nhật belief định kỳ} và \textbf{khởi động ấm giữ cấu trúc tuyến khả thi}.
+  \item \textbf{Vai trò thực sự của toán tử phá/sửa ưu tiên rủi ro trong ALNS:} Nghiên cứu loại bỏ 480 lượt cho thấy bỏ \algname{riskprio} ($+0{,}20\%$) hoặc bỏ \algname{risk} removal ($-0{,}39\%$) không làm suy giảm nghiệm, trong khi bỏ rolling-horizon ($+20{,}28\%$) và warm-start ($+10{,}69\%$) gây tổn thất lớn nhất. Khi hàm đánh giá tuyến đã nội hóa chính xác phơi nhiễm $w_r\rho$ và chặn cứng vùng cấm $\mathrm{BAN}$, các toán tử phá/sửa tổng quát tự nhiên né vùng nguy hiểm.
+  \item \textbf{Đánh đổi giữa né rủi ro và trễ dây chuyền ở mật độ cao ($n = 200$):} Khi tăng $w_r$ từ $0 \to 20$ trên Homberger 200 khách, phơi nhiễm rủi ro giảm $251 \to 170$ nhưng độ trễ bùng phát $368 \to 1054$, kéo chi phí tổng thể tăng đơn điệu $5733 \to 6554$.
+  \item \textbf{Điểm nghẽn trong Pu et al.\ (2026) và giới hạn khởi động ấm:} Tái lập đầy đủ phát hiện đấu giá chặt làm cả 5 UAV chạm ngưỡng pin 20\% gần như đồng loạt ($t = 289$--$293$); 3D-SOM với $\alpha=3$ phát sinh 2/5 neuron chết làm \algname{OUR} thua \algname{KCA} trên cả 9/9 quy mô đa loại; và trên mặt nạ chia cắt cực đoan \algname{RescueNet 11358}, quán tính khởi động ấm thua giải lại lạnh.
+\end{enumerate}
+
+\section{Bảng tổng hợp Vấn đề -- Nguyên nhân -- Giải pháp}
+Bảng~\ref{tab:problems_solutions_vi} tóm tắt bốn nút thắt kỹ thuật và phương pháp luận lớn mà nhóm đã phát hiện và xử lý xuyên suốt đồ án.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tổng hợp các vấn đề kỹ thuật, nguyên nhân gốc và giải pháp đã kiểm chứng.}
+  \label{tab:problems_solutions_vi}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{4.7cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Vấn đề phát sinh} & \textbf{Nguyên nhân gốc} & \textbf{Giải pháp \& Kết quả kiểm chứng} \\
+    \midrule
+    Khả năng lợi thế đến từ tần suất tái lập dày ($\Delta t=100$). & So sánh trực tiếp \algname{alns\_dynamic} (18,40 lần) với \algname{resolve} (12,78 lần) bị lệch tần suất. & Bổ sung đối chứng \algname{resolve\_periodic} cùng lịch 18,40 lần $\Rightarrow$ \algname{alns\_dynamic} vẫn rẻ hơn \textbf{13,2\%} ($p_{\text{Holm}}=0{,}00195$) và nhanh hơn \textbf{3,2$\times$}. \\
+    Sai lệch \emph{pseudoreplication} ở mức hạt giống. & Xem 240 lượt lặp ($12 \times 20$ seed) như 240 mẫu độc lập làm thổi phồng ý nghĩa. & Triển khai kiểm định 2 cấp theo Dem\v{s}ar ($N=12$): $\chi^2=42{,}67$, hạng nhất \textbf{12/12} thể hiện ($p_{\text{Holm}}=0{,}00195$). \\
+    So sánh bất công với NSGA-III mã hóa hoán vị. & NSGA-III hoán vị thiếu toán tử hướng tuyến VRPTW nên đạt HV thấp ($1{,}02\times 10^8$). & Cài \algname{nsga3\_memetic} (lai tuyến + ALNS Dirichlet, cùng 930 đánh giá) $\Rightarrow$ HV \textbf{$3{,}23\times 10^8$}, thắng \algname{alns\_archive} \textbf{29/30} cặp. \\
+    Quá khớp và mất cân bằng tải trong tái lập Pu et al.\ (2026). & Chọn siêu tham số RBF-MKELM trên tập train; 3D-SOM $\alpha=3$ tạo 2/5 neuron chết. & Sửa đánh giá \emph{holdout} ($\text{MSE}=5{,}92$); bổ sung đối chứng \algname{OUR-a0} ($\alpha=0$) làm rõ cơ chế sụp neuron. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Mối đe dọa tính hợp lệ (Threats to Validity)}
+\begin{itemize}
+  \item \textbf{Tính hợp lệ nội tại:} Ngân sách vòng lặp ALNS được hiệu chỉnh trên bài toán tĩnh tại $t=0$ nhằm cân bằng thời gian thực thi trực tuyến ($\sim 4$--$14\%$ dưới giới hạn 1.000 vòng trên bài toán 100--200 khách). Biến thể \algname{nsga3\_memetic} đã giải quyết tính công bằng về phép biến đổi tuyến so với \algname{alns\_archive}, nhưng hai thuật toán được thử nghiệm trên bài toán tĩnh 3 mục tiêu thay vì ghép vào vòng lặp động.
+  \item \textbf{Tính hợp lệ ngoại tại:} Bộ kịch bản động giả định tốc độ không đổi, một lần sạc/chuyến bay và không xét va chạm 3D giữa các UAV; trên RescueNet, bảng trọng số thiệt hại từng lớp phân đoạn là thiết kế mô hình hóa thực nghiệm trên lưới $100 \times 100$ (mặt nạ \algname{10801} bị loại vì phong tỏa depot). Ở quy mô 200 khách, thực nghiệm phủ 3 thể hiện nhóm 1 với 5 seed mỗi thể hiện.
+  \item \textbf{Tính hợp lệ dựng lại SOTA:} Vì Pu et al.\ (2026)~\cite{pu2026dynamic} không công bố mã nguồn gốc, một số siêu tham số ẩn và kịch bản động được thiết lập tường minh, nên chỉ so sánh ở cấp xu hướng và phần trăm cải thiện.
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+% CHUONG 6
+% ------------------------------------------------------------------------------
+\chapter{Kết luận và Hướng phát triển}\label{chap:conclusion}
+
+Báo cáo đã trình bày mô hình hóa bài toán định tuyến đa UAV động nhận thức rủi ro (dVRPTW) có phân tách Truth--Belief và giải pháp \textbf{Rolling-Horizon ALNS khởi động ấm}. Thông qua thực nghiệm hệ thống trên chuẩn Solomon (1.200 lượt), Gehring--Homberger 200 khách (75 lượt), nghiên cứu loại bỏ (480 lượt), phân tích độ nhạy (711 lượt), tối ưu đa mục tiêu (90 lượt), dữ liệu thiệt hại RescueNet (75 lượt) và tái lập độc lập Pu et al.\ (2026) ở chế độ đầy đủ (1.728 lượt), ba kết luận cốt lõi được rút ra gồm:
+\begin{enumerate}
+  \item Rolling-Horizon ALNS khởi động ấm vượt trội có ý nghĩa thống kê toàn bộ các phương pháp cơ sở trên bộ chuẩn Solomon ở cả cấp lượt chạy ($N=240$) và cấp thể hiện độc lập ($N=12$, thắng $12/12$ thể hiện, giảm \textbf{11,0\%--44,7\%} chi phí và \textbf{56,9\%} xáo trộn phân công), đồng thời đánh bại đối chứng giải lại cùng chu kỳ \algname{resolve\_periodic} \textbf{13,2\%} trên Solomon và \textbf{8,51\%} trên quy mô 200 khách với thời gian chạy nhanh hơn gần 3 lần.
+  \item Nghiên cứu loại bỏ chứng minh cấu trúc chân trời trượt ($+20{,}28\%$) và khởi động ấm ($+10{,}69\%$) quyết định hiệu năng, còn tối ưu chi phí--rủi ro tại tầng đánh giá tuyến đã thay thế phần lớn nhu cầu về heuristic phá/sửa rủi ro chuyên biệt.
+  \item Trên đa mục tiêu tĩnh, trang bị lai ghép tuyến và phá/sửa memetic giúp NSGA-III vượt \algname{alns\_archive} trên 29/30 cặp (HV $3{,}23\times 10^8$ so với $2{,}83\times 10^8$), xác định rõ ranh giới sử dụng giữa bộ giải nhanh trực tuyến và bộ tìm kiếm Pareto toàn diện ngoại tuyến.
+\end{enumerate}
+
+\noindent\textbf{Hướng phát triển tiếp theo:} (i) Kết hợp cơ chế \textbf{tái khởi động thích nghi} (\emph{adaptive reset}) trong Rolling-Horizon khi mức độ xáo trộn bản đồ vượt ngưỡng để khắc phục hạn chế quán tính ở các kịch bản tương tự mặt nạ \algname{RescueNet 11358}; (ii) Tích hợp chiến lược sạc luân phiên ngăn chặn cạn pin đồng loạt trong các nhiệm vụ kéo dài có trạm sạc trung gian; (iii) Kiểm chứng mở rộng trên bộ dữ liệu tìm kiếm nạn nhân C2A~\cite{nihal2024c2a} và kịch bản phối hợp đa trạm sạc.
+
+% ------------------------------------------------------------------------------
+% TAI LIEU THAM KHAO
+% ------------------------------------------------------------------------------
+\clearpage
+\addcontentsline{toc}{chapter}{\bibname}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+% ------------------------------------------------------------------------------
+% PHU LUC
+% ------------------------------------------------------------------------------
+\appendix
+\chapter{Quản lý nhánh Git và Lệnh tái lập thực nghiệm}\label{app:git}
+
+Kho mã nguồn hiện duy trì 4 nhánh thuộc 2 lịch sử phát triển song hành như Bảng~\ref{tab:git_branches_vi}; trong đó \algname{longpreliminary} là nhánh tổng hợp đầy đủ nhất toàn bộ thuật toán, dữ liệu kiểm chứng và báo cáo cuối kỳ.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tổng hợp các nhánh Git và gói tái lập trong kho mã nguồn.}
+  \label{tab:git_branches_vi}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.1cm} c >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Nhánh} & \textbf{Commit HEAD} & \textbf{Tác giả} & \textbf{Nội dung chính} \\
+    \midrule
+    \algname{main} & \algname{3b0a763} & Trần Đức Thái & Khung mẫu ban đầu \algname{solomon\_dynamic/} (baseline greedy theo snapshot XML). \\
+    \algname{origin/develop} & \algname{1a6971a} & Đặng Nguyễn Đức Huy & Nhánh từ \algname{main}, bổ sung nguyên mẫu Thuật toán Di truyền \algname{ga\_optimizer.py} và \algname{test\_ga.py}. \\
+    \algname{uav-risk} & \algname{1b2652a} & Trần Đức Thái & Kiến trúc lõi \algname{src/} (Truth--Belief dVRPTW, Rolling-Horizon ALNS) và bộ tái lập \algname{paper\_repro/}. \\
+    \algname{longpreliminary} & \algname{2246894} & Nguyễn Thành Long & Nhánh hoàn thiện cuối: \algname{resolve\_periodic}, \algname{nsga3\_memetic}, Dem\v{s}ar 2 cấp, Bảng 5 full 909 lượt, RescueNet case study, 33 test và bộ báo cáo/slide song ngữ. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{verbatim}
+# 1. Kiem thu don vi & hoi quy toan bo pipeline (33 tests)
+python -m pytest tests -v
+
+# 2. Kiem tra toan ven du lieu & doi chieu so lieu tu dong
+python check_completeness.py
+python verify_numbers.py
+
+# 3. Kiem dinh thong ke hai cap (Friedman, Wilcoxon-Holm) & ve bao cao
+python stats_tests.py
+python make_report.py
+\end{verbatim}
+
+\end{document}
